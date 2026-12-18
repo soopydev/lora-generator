@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ pname }} · chargen{% endblock %}
+{% block content %}
+<div class="card delete-card">
+  <span class="pill bad">delete project</span>
+  <h1>Delete {{ pname }}?</h1>
+  {% if project is none %}<p class="callout warn">Its project.json could not be read. The folder is deleted as it is.</p>{% endif %}
+  <p>This removes the project folder for good: there is no undo.</p>
+  <ul class="delete-list">
+    <li>{{ info.images }} generated image{{ "" if info.images == 1 else "s" }}</li>
+    {% if info.dataset %}<li>the exported dataset</li>{% endif %}
+    {% if info.loras %}<li>{{ info.loras }} trained LoRA file{{ "" if info.loras == 1 else "s" }} (and their links in ComfyUI's loras folder)</li>{% endif %}
+    {% if info.running %}<li>the running job <span class="mono">{{ info.running }}</span> is stopped</li>{% endif %}
+    {% if info.queued %}<li>{{ info.queued }} queued job{{ "" if info.queued == 1 else "s" }} cancelled</li>{% endif %}
+  </ul>
+  {% if scene_users %}<div class="callout warn">Scenes using its LoRA: {{ scene_users | join(", ") }}. Their queued images are cancelled; pick another project for that person before rendering them again.</div>{% endif %}
+  {% if design_users %}<div class="callout warn">Character designs using its LoRA: {{ design_users | join(", ") }}. Their queued images are cancelled; from then on they are drawn without it.</div>{% endif %}
+  {% if cast_users %}<div class="callout warn">{{ pname }} is cast in {{ cast_users | join(", ") }}. Those projects are not changed; change their cast before generating more shots with it.</div>{% endif %}
+  <form method="post" action="/p/{{ pname }}/delete" class="delete-form">
+    <label class="field"><span class="label">Type <b class="mono">{{ pname }}</b> to confirm</span>
+      <input name="confirm" required autocomplete="off" pattern="{{ pname | e }}" spellcheck="false"></label>
+    <div class="delete-actions">
+      <a href="{{ '/p/' ~ pname if project is not none else '/' }}">Keep it</a>
+      <button class="danger solid">Delete {{ pname }} for good</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

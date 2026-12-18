@@ -1,0 +1,11 @@
+{% macro lora_thumb(e, video_loop=False) %}{# a LoRA's picture: its own, LoRA Manager's preview, else its test image #}
+{%- set level = e.manager.nsfw_level if e.manager else 0 %}
+{%- set preview = e.manager and e.manager.preview %}
+<div class="lora-thumb{{ ' nsfw' if level >= 4 or (e.grown and not level) or (e.tested and not preview and not e.project and (e.test.adult or e.grown)) }}">
+  {%- if e.project %}{% if e.image %}<img src="{{ e.image }}" loading="lazy" alt="">{% endif %}
+  {%- elif preview %}{% if e.manager.preview.lower().endswith((".mp4", ".webm")) %}<video src="/designer/loras/{{ e.id }}/preview?v={{ e.manager.preview_time }}#t=0.1" muted{{ " loop" if video_loop }} playsinline preload="metadata"></video>
+  {%- else %}<img src="/designer/loras/{{ e.id }}/preview?v={{ e.manager.preview_time }}" loading="lazy" alt="">{% endif %}
+  {%- elif e.tested %}<img src="/lora-tests/{{ e.test.image }}" loading="lazy" alt="test image">
+  {%- else %}<span class="faint small">no preview</span>{% endif %}
+</div>
+{%- endmacro %}

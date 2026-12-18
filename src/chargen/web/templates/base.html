@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}{% if p %}{{ p.name }} · {% endif %}chargen{% endblock %}</title>
+  <link rel="preload" href="/static/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235563ea'/%3E%3Cpath d='M16 7l9 9-9 9-9-9z' fill='%23fff'/%3E%3C/svg%3E">
+  <script>try { if (localStorage.getItem("chargen-show-nsfw") === "1") document.documentElement.classList.add("show-nsfw"); } catch (e) {}</script>
+  <script src="{{ asset('htmx.min.js') }}"></script>
+  <script src="{{ asset('app.js') }}" defer></script>
+</head>
+<body>
+<header class="app-header">
+  <div class="bar">
+    <a class="brand" href="/">
+      <span class="logo"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8 11.2 6 6 11.2 0.8 6z" fill="#fff"/></svg></span>
+      chargen
+    </a>
+    {% if p %}
+      <span class="crumb"><a href="/p/{{ p.name }}">{{ p.name }}</a></span>
+      {% set here = request.url.path.rstrip("/").rsplit("/", 1)[-1] %}
+      {% set here = {"export": "captions"}.get(here, here) %}{# export renders the captions page directly #}
+      {% set step_keys = steps | map(attribute=0) | list %}
+      {% set at = stage_page[p.stage] %}{% set reached = step_keys.index(at if at in step_keys else "review") %}{# done = exported: the Test step is the current one #}
+      <nav class="stepper" aria-label="pipeline">
+        {% for key, label in steps %}
+          {% if not loop.first %}<i class="step-sep" aria-hidden="true"></i>{% endif %}
+          <a class="step{{ ' done' if loop.index0 < reached }}{{ ' current' if key == here }}" href="/p/{{ p.name }}/{{ key }}"{% if key == here %} aria-current="page"{% endif %}><span class="step-n">{{ "✓" if loop.index0 < reached else loop.index }}</span>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    {% elif crumb %}
+      {% set area = {"knowledge": "Knowledge", "designer": "Character designer"}.get(crumb[1].split("/")[1], "Scenes") %}
+      <a class="pill nav-link accent" href="/{{ crumb[1].split('/')[1] }}">{{ area }}</a>
+      <span class="crumb"><a href="{{ crumb[1] }}">{{ crumb[0] }}</a></span>
+    {% endif %}
+    {% if not crumb %}<a class="pill nav-link{{ ' accent' if request.url.path.startswith('/designer') }}" href="/designer">Character designer</a><a class="pill nav-link{{ ' accent' if request.url.path.startswith('/scenes') }}" href="/scenes">Scenes</a><a class="pill nav-link{{ ' accent' if request.url.path.startswith('/knowledge') }}" href="/knowledge">Knowledge</a>{% endif %}
+    <div id="status" hx-get="/status" hx-trigger="load, every 3s"></div>
+  </div>
+</header>
+<main>
+{% if p and p.rating is defined %}{% set blocked = generation_block(p) %}{% set adult_warns = adult_warnings(p) if warn_borderline else [] %}
+{% if blocked %}<div class="callout bad" id="adults-only">{{ blocked }}. Nothing is generated or exported until {% if p.source_lora %}these are fixed on the bible page or the rating is lowered. The old LoRA's file name and training tags cannot be changed here{% else %}these are fixed (bible, shots or sheet page) or the rating is lowered{% endif %}.</div>{% endif %}
+{% if adult_warns %}<div class="callout warn" id="borderline">{{ p.rating }} project, check before generating: {{ adult_warns | join("; ") }}.</div>{% endif %}
+{% endif %}{% block content %}{% endblock %}</main>
+<div id="lightbox" hidden>
+  <button class="lb-close" type="button" aria-label="close">&times;</button>
+  <figure>
+    <img alt="">
+    <figcaption></figcaption>
+    <div class="lb-actions"></div>
+    <p class="lb-hint"><kbd>&larr;</kbd><kbd>&rarr;</kbd> previous / next &middot; <kbd>Esc</kbd> closes</p>
+  </figure>
+</div>
+</body>
+</html>

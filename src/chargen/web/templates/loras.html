@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_lora_thumb.html" import lora_thumb %}
+{% block title %}LoRAs · Character designer · chargen{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="small"><a href="/designer">&larr; Character designer</a></p>
+    <h1>LoRAs{% if total %}<span class="count">{{ total }}</span>{% endif %}</h1>
+    <p class="sub">What the character designer can use: the Illustrious and Anima LoRAs with what LoRA Manager knows about them, and the ones you trained here. Character, outfit, style and body LoRAs shape a design; pose, action and background LoRAs only change what its pictures show.</p>
+  </div>
+  <label class="check"><input type="checkbox" id="show-nsfw"> Show NSFW</label>
+</div>
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+{% if problem %}<div class="callout warn">ComfyUI does not answer, so this list may be old or empty: {{ problem }}</div>
+{% elif not manager %}<div class="callout warn">No data of LoRA Manager is next to your LoRAs. The entries below come from the LoRA files alone: no titles, previews or descriptions.</div>{% endif %}
+<form method="get" action="/designer/loras" class="card toolbar catalog-filter">
+  <input type="text" name="q" value="{{ q }}" placeholder="Title, trigger, tag or file" aria-label="Search">
+  <select name="family" aria-label="Family" onchange="this.form.submit()"><option value="">Both families</option>{% for k, v in families.items() %}<option value="{{ k }}"{{ " selected" if k == family }}>{{ v }}</option>{% endfor %}<option value="unknown"{{ " selected" if family == "unknown" }}>Unknown</option></select>
+  <select name="type" aria-label="Type" onchange="this.form.submit()"><option value="">Every type</option>{% for t in types %}<option{{ " selected" if t == type }}>{{ t }}</option>{% endfor %}</select>
+  <select name="state" aria-label="State" onchange="this.form.submit()">{% for k, v in states.items() %}<option value="{{ k }}"{{ " selected" if k == state }}>{{ v }}</option>{% endfor %}</select>
+  <button>Filter</button>
+  <span class="faint small">{{ found }} found</span>
+</form>
+{% if sorting %}<div class="callout busy">Sorting: {{ sorting }} job{{ "s" if sorting != 1 }} left. Other work goes first. <a href="/queue">Queue</a></div>
+{% elif unsorted %}<div class="callout sort-offer"><span>{{ unsorted }} LoRA{{ "s are" if unsorted != 1 else " is" }} not sorted yet. The AI reads what is known about each and gives it a type and a short description.</span>
+  <form method="post" action="/designer/loras/sort"><button class="primary sm">Sort {{ "them" if unsorted != 1 else "it" }}</button></form></div>{% endif %}
+{% if testing %}<div class="callout busy">Test images: {{ testing | length }} LoRA{{ "s" if testing | length != 1 }} left. Other work goes first.
+  <form method="post" action="/designer/loras/test/stop" class="inline"><button class="ghost sm">Stop the tests</button></form></div>{% endif %}
+{% if stopped %}<p class="mismatch">{{ stopped }}. Fix that, then start them again.</p>{% endif %}
+<form method="post" action="/designer/loras/test" id="test-form" class="callout sort-offer">
+  <input type="hidden" name="back" value="{{ back }}">{% for k, v in filter.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <span>Test images show what a LoRA does: the same picture with and without it. They use the graphics card.</span>
+  <button class="sm" id="test-picked" disabled>Test the selected</button>
+  {% if untested %}<button class="sm" name="every" value="1" onclick="return confirm('Draw {{ images }} images for {{ untested }} LoRAs?')">Test all {{ untested }} without images here ({{ images }} images)</button>{% endif %}
+</form>
+<div class="lora-cards">
+{% for e in entries %}
+<article class="card lora-card" id="l-{{ e.id }}">
+  {{ lora_thumb(e, True) }}
+  <div class="lora-card-body">
+    <h3 title="{{ e.file }}">{{ e.title }}</h3>
+    <div class="chips">
+      <span class="pill sm">{{ families.get(e.family, "unknown base") }}</span>
+      {% if e.type %}<span class="pill sm accent"{% if e.sorted_by == "user" %} title="set by you"{% endif %}>{{ e.type }}</span>{% else %}<span class="pill sm warn">not sorted yet</span>{% endif %}
+      {% if e.adult %}<span class="pill sm">adult</span>{% endif %}
+      {% if e.project %}<span class="pill sm ok">trained here</span>{% endif %}
+      {% if e.favorite %}<span class="pill sm" title="a favourite in LoRA Manager">★</span>{% endif %}
+    </div>
+    {% if e.summary %}<p class="small">{{ e.summary }}</p>{% endif %}
+    <p class="small muted">{% if e.trigger %}<span class="mono">{{ e.trigger }}</span>{% else %}no trigger known{% endif %} · strength {{ "%g" | format(e.strength | round(2)) }}</p>
+    {% if e.minors %}<p class="mismatch">never offered: {{ "an adult LoRA" if e.adult else "it may be adult, and" }}{{ " whose" if e.adult else " its" }} tags or texts name {{ e.minors | join(", ") }}</p>{% endif %}
+    {% if not e.family %}<p class="mismatch">not offered until you choose its family</p>{% endif %}
+    {% if e.sort_error %}<p class="mismatch">{{ e.sort_error }}</p>{% endif %}
+    {% if e.tested %}{% set t = e.test %}
+    <div class="lora-pair{{ ' nsfw' if t.adult or e.grown }}">
+      {% for label, file in (("without", t.plain), ("with", t.image)) %}<figure><img class="zoomable" src="/lora-tests/{{ file }}" width="832" height="1216" loading="lazy" alt="{{ label }} {{ e.title }}" data-caption="{{ label }} {{ e.title }} · {{ t.checkpoint }} · seed {{ t.seed }}"><figcaption class="hint">{{ label }}</figcaption></figure>{% endfor %}
+    </div>
+    {% if t.added %}<p class="small">adds: {{ t.added[:8] | join(", ") }}{% if t.added | length > 8 %} <span class="faint" title="{{ t.added[8:] | join(', ') }}">and {{ t.added | length - 8 }} more</span>{% endif %}</p>
+    {% else %}<p class="mismatch">The tagger sees no effect at strength {{ "%g" | format(t.strength | round(2)) }}. Maybe the trigger is wrong, the strength too low, or the tagger has no word for it.</p>{% endif %}
+    {% if e.outdated %}<p class="mismatch">made with other settings (trigger {{ t.trigger or "none" }}, strength {{ "%g" | format(t.strength | round(2)) }}{{ ", another training" if t.version != e.version }}{{ ", before it was sorted" if t.kind != e.test_kind }}{{ ", before it was known as adult" if t.adult != e.grown }}): test it again</p>{% endif %}
+    {% for f in t.flags %}<p class="mismatch">{{ f }}</p>{% endfor %}{% endif %}
+    {% if e.test and e.test.error %}<p class="mismatch">no test image: {{ e.test.error }}</p>{% endif %}
+    {% if e.id in testing %}<p class="faint small">its test waits or runs</p>
+    {% elif offered(e) %}<div class="inline"><label class="check small"><input type="checkbox" name="ids" value="{{ e.id }}" form="test-form" class="test-pick"> select</label>
+      <form method="post" action="/designer/loras/test"><input type="hidden" name="back" value="{{ back }}"><button class="ghost sm" name="ids" value="{{ e.id }}">{{ "test again" if e.tested else "test" }}</button></form></div>{% endif %}
+    {% if e.project %}<a class="small" href="/p/{{ e.project }}/test">change on the project's Test page</a>
+    {% else %}
+    <details><summary class="small">Correct</summary>
+      {% set c = e.correction %}
+      <form method="post" action="/designer/loras/{{ e.id }}" class="stack-sm">
+        <input type="hidden" name="back" value="{{ back }}">
+        <label class="field"><span class="label">Type</span><select name="type"><option value="">as sorted</option>{% for t in types %}<option{{ " selected" if t == c.type }}>{{ t }}</option>{% endfor %}</select></label>
+        <label class="field"><span class="label">Family</span><select name="family"><option value="">as detected</option>{% for k, v in families.items() %}<option value="{{ k }}"{{ " selected" if k == c.family }}>{{ v }}</option>{% endfor %}</select></label>
+        <label class="field"><span class="label">Description</span><input name="summary" value="{{ c.summary or '' }}" placeholder="{{ e.summary }}" maxlength="200"></label>
+        <label class="field"><span class="label">Trigger</span><input name="trigger" value="{{ c.trigger or '' }}" placeholder="{{ e.trigger }}" maxlength="200"></label>
+        <label class="field"><span class="label">Strength</span><input name="strength" inputmode="decimal" value="{{ '%g' | format(c.strength) if c.strength is not none }}" placeholder="{{ '%g' | format(e.strength | round(2)) }}"></label>
+        <label class="check"><input type="checkbox" name="hidden"{{ " checked" if c.hidden }}> Hide from the designer</label>
+        <button class="sm">Save</button>
+      </form>
+    </details>{% endif %}
+  </div>
+</article>
+{% else %}{% if not error %}<p class="empty">No LoRA fits.</p>{% endif %}{% endfor %}
+</div>
+{% if pages > 1 %}<nav class="pager" aria-label="pages">
+  {% if page > 1 %}<a class="button sm" href="{{ link(page - 1) }}">&larr; previous</a>{% endif %}
+  <span class="faint small">page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="button sm" href="{{ link(page + 1) }}">next &rarr;</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

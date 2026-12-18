@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% macro seg(name, choices, value) -%}
+<div class="seg" role="radiogroup" aria-labelledby="lbl-{{ name }}">{% for c in choices %}<label><input type="radio" name="{{ name }}" value="{{ c }}"{% if value == c %} checked{% endif %}>{{ c }}</label>{% endfor %}</div>
+{%- endmacro %}
+{% from "_source_lora.html" import source_fields, source_aside %}
+{% block content %}
+{% if p.source == "import" and p.import_skipped %}
+  <div class="callout warn"><strong>Skipped while importing:</strong> {{ p.import_skipped | join("; ") }}</div>
+{% endif %}
+{% if analyzing and p.analyze_error %}
+  <div class="card center">
+    <span class="pill bad">analysis failed</span>
+    <h1>The {% if p.kind == "concept" or p.source == "import" %}references{% else %}illustration{% endif %} could not be analyzed</h1>
+    <p class="bad">Analysis failed: {{ p.analyze_error }}</p>
+    <form method="post" action="/p/{{ p.name }}/analyze"><button class="primary lg">Retry analysis</button></form>
+  </div>
+{% elif analyzing %}
+  <div class="card center">
+    <div class="spinner"></div>
+    {% if p.kind == "concept" %}
+    <h1>Reading the references</h1>
+    <p class="muted" hx-get="/p/{{ p.name }}/bible" hx-select="main" hx-target="main" hx-swap="outerHTML" hx-trigger="every 3s">Reading the references… The WD tagger and Qwen4 describe the {{ p.bible.concept_type }} in each one. This page updates by itself.</p>
+    {% elif p.source == "import" %}
+    <h1>Reading the imported images</h1>
+    <p class="muted" hx-get="/p/{{ p.name }}/bible" hx-select="main" hx-target="main" hx-swap="outerHTML" hx-trigger="every 3s">Reading the imported images… The WD tagger reads each one, then Qwen4 describes the character. This page updates by itself.</p>
+    {% else %}
+    <h1>Analyzing the illustration</h1>
+    <p class="muted" hx-get="/p/{{ p.name }}/bible" hx-select="main" hx-target="main" hx-swap="outerHTML" hx-trigger="every 3s">Analyzing the illustration… The WD tagger and Qwen4 are reading the character. This page updates by itself.</p>
+    {% endif %}
+  </div>
+{% elif p.kind == "concept" %}
+{% include "_bible_concept.html" %}
+{% else %}
+<div class="page-head">
+  <div>
+    <h1>Character bible</h1>
+    <p class="sub">Check {% if p.source == "lora" %}the tags suggested from the old LoRA's file{% else %}{% if p.design %}what came from the design{% else %}what the analysis read from the {% if p.source == "import" %}imported images{% else %}illustration{% endif %}{% endif %}{% endif %}, set the trigger word and choose how the dataset varies.</p>
+    {% if p.design %}<p class="small muted">Made from the design {% if design_there(p.design) %}<a href="/designer/{{ p.design }}">{{ p.design }}</a>{% else %}{{ p.design }} (deleted){% endif %}. Its traits are the tags; check them against the image.</p>{% endif %}
+  </div>
+</div>
+<div class="bible-grid">
+<form method="post" class="stack" id="bible">
+  <section class="card">
+    <h2 class="card-title">Identity</h2>
+    <div class="stack-sm">
+      <div class="fields-2">
+        <label class="field"><span class="label">Trigger word <span class="hint">the LoRA learns the identity under this name</span></span>
+          <input name="trigger" value="{{ p.bible.trigger }}" required class="mono" autocomplete="off"></label>
+        <label class="field"><span class="label">Subject</span>
+          <select name="subject">{% for s in ["1girl", "1boy", "1other"] %}<option {% if p.bible.subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+      </div>
+      {% if not p.source_lora %}{# a translated LoRA's prompts and captions use the tags only #}
+      <label class="field"><span class="label">Appearance</span><textarea name="description" rows="2">{{ p.bible.description }}</textarea></label>
+      <label class="field"><span class="label">Outfit</span><textarea name="outfit" rows="2">{{ p.bible.outfit }}</textarea></label>
+      <label class="field"><span class="label">Art style</span><textarea name="style" rows="2">{{ p.bible.style }}</textarea></label>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if p.source_lora %}{{ source_fields(p.source_lora) }}{% endif %}
+  <section class="card">
+    <h2 class="card-title">Tags</h2>
+    <div class="stack-sm">
+    {% for c in cats %}
+      <label class="field"><span class="label">{{ c.value }} <span class="hint">{% if c.value == "identity" %}absorbed by the trigger{% elif c.value == "other" %}not used{% else %}absorbed unless varied{% endif %}</span></span>
+        <textarea name="tags_{{ c.value }}" rows="2" class="mono">{{ p.bible.tags_in(c) | join(", ") }}</textarea></label>
+    {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Run options</h2>
+    <div class="option-row"><span class="label" id="lbl-outfit_mode">Outfit</span>{{ seg("outfit_mode", ["fixed", "varied"], p.options.outfit_mode) }}</div>
+    <div class="option-row alt" data-alt-for="outfit_mode" data-alt-when="varied">
+      <span class="label" id="lbl-alt_outfits">Alternate outfits</span>
+      <label class="field"><span class="label hint">one per line, as tags · used when the outfit is varied</span>
+        <textarea name="alt_outfits" rows="3" class="mono" aria-labelledby="lbl-alt_outfits">{{ p.options.alt_outfits | join("\n") }}</textarea></label>
+    </div>
+    <div class="option-row"><span class="label" id="lbl-style_mode">Style</span>{{ seg("style_mode", ["locked", "varied"], p.options.style_mode) }}</div>
+    <div class="option-row alt" data-alt-for="style_mode" data-alt-when="varied">
+      <span class="label" id="lbl-alt_styles">Alternate styles</span>
+      <label class="field"><span class="label hint">one per line, as tags · used when the style is varied</span>
+        <textarea name="alt_styles" rows="3" class="mono" aria-labelledby="lbl-alt_styles">{{ p.options.alt_styles | join("\n") }}</textarea></label>
+    </div>
+    <div class="option-row"><span class="label" id="lbl-caption_format">Caption format</span>{{ seg("caption_format", ["multi", "tags", "nl", "single"], p.options.caption_format) }}</div>
+    <div class="option-row"><span class="label" id="lbl-rating">Rating <span class="hint">first caption tag; nsfw, explicit: adults only</span></span>{{ seg("rating", ["safe", "sensitive", "nsfw", "explicit"], p.rating) }}</div>
+    <div class="option-row">
+      <span class="label">Generation</span>
+      <div class="fields-2">
+        {% if not p.plans_by_topup %}{# an import's top-up plans its own shots #}
+        <label class="field"><span class="label">Shots</span><input type="number" name="shot_count" min="1" max="100" value="{{ p.options.shot_count }}" class="mono"></label>
+        {% endif %}
+        <label class="field"><span class="label">Seed</span><input type="number" name="seed" value="{{ p.options.seed }}" class="mono"></label>
+      </div>
+    </div>
+    {% if not p.plans_by_topup %}{# an imported character has no sheet #}
+    <div class="option-row">
+      <span class="label">Dataset</span>
+      <label class="check"><input type="checkbox" name="include_sheet" {% if p.options.include_sheet %}checked{% endif %}> include approved sheet panels in the dataset</label>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="actionbar">
+    {% if p.source == "import" %}
+    <span class="status-text small hide-sm">Saving keeps you here. An imported dataset has no sheet: its edits copy the reference images.</span>
+    <button name="action" value="save">Save</button>
+    <button class="primary" name="action" value="continue">Save and go to the dataset &rarr;</button>
+    {% elif p.source == "lora" %}
+    <span class="status-text small hide-sm">Saving keeps you here. The probe then shows what the old LoRA draws.</span>
+    <button name="action" value="save">Save</button>
+    <button class="primary" name="action" value="continue">Save and go to the probe &rarr;</button>
+    {% else %}
+    <span class="status-text small hide-sm">Saving keeps you here. The sheet starts with the front view.</span>
+    <button name="action" value="save">Save</button>
+    <button class="primary" name="action" value="continue">Save and generate sheet &rarr;</button>
+    {% endif %}
+  </div>
+</form>
+<aside class="card source-card sticky">
+  {% if p.source_lora %}{{ source_aside(p.source_lora) }}
+  {% elif p.source == "import" %}
+  <h2 class="card-title">References <span class="count">{{ p.input_images | length }}</span></h2>
+  <div class="ref-stack">
+  {% for rel in p.input_images %}{% set sz = img_size(p.name, rel) %}
+    <img class="zoomable" src="/files/{{ p.name }}/{{ rel }}"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="reference {{ loop.index }}" data-caption="Reference {{ loop.index }}">
+  {% endfor %}
+  </div>
+  <p class="faint small">Picked from the {{ p.shots | selectattr("imported") | list | length }} imported images; change them on the dataset page.</p>
+  {% else %}
+  <h2 class="card-title">Source illustration</h2>
+  {% set sz = img_size(p.name, p.input_image) %}<img class="zoomable" src="/files/{{ p.name }}/{{ p.input_image }}"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="source" data-caption="Source illustration">
+  {% endif %}
+</aside>
+</div>
+{% endif %}
+{% if not analyzing %}<p class="small muted"><a href="/p/{{ p.name }}/corrections">Corrections and project rules</a>{% if p.rules %}: {% for x in p.rules %}<span class="chip">{{ "ignore " ~ x.tag if x.op == "remove" else x.label() }}</span> {% endfor %}{% endif %}</p>{% endif %}
+<p class="danger-zone"><a href="/p/{{ p.name }}/delete">Delete project…</a></p>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name }} · Character designer · chargen{% endblock %}
+{% macro all(url) %}method="post" action="/designer/{{ d.name }}/{{ url }}" hx-post="/designer/{{ d.name }}/{{ url }}" hx-target="#workspace" hx-select="#workspace" hx-swap="outerHTML settle:0ms"{% endmacro %}
+{# fields save themselves when they change; only what depends on them is swapped then. Changes that overlap: app.js #}
+{% macro saves(url, trigger) %}hx-post="/designer/{{ d.name }}/{{ url }}" hx-trigger="{{ trigger }}" hx-target="#design-notes" hx-select="#design-notes" hx-select-oob="#design-versions,#design-images,#render-go,#edit-go,#project-rating,#project-go,#count-illustrious,#count-anima" hx-swap="outerHTML settle:0ms"{% endmacro %}
+{% macro quiet(url) %}method="post" action="/designer/{{ d.name }}/{{ url }}" {{ saves(url, "change, submit") }}{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ d.name }}</h1>
+    <p class="sub">Traits and LoRAs describe the character; the scene only says what an image shows besides. Pin the image you want to go on from.</p></div>
+  <label class="check"><input type="checkbox" id="show-nsfw"> Show NSFW</label>
+</div>
+<div id="workspace" data-url="/designer/{{ d.name }}">
+<div id="design-notes" class="stack-sm">
+  {% if error %}<div class="callout bad" id="refusal">{{ error }}</div>{% endif %}
+  {% if problem %}<div class="callout bad">{{ problem }}</div>{% endif %}
+  {% if blocks %}<div class="callout bad">Adults only, because of the rating, a LoRA or the pinned image, and this is in the way: {{ blocks | join("; ") }}. Nothing is rendered until it is changed.</div>{% endif %}
+  {% for w in warnings %}<div class="callout warn">{{ w }}</div>{% endfor %}
+</div>
+<div class="design-layout">
+{% include "_chat.html" %}
+<div class="design-main"><div class="design-grid">
+<div class="stack">
+  <section class="card stack-sm">
+    <h2>Traits</h2>
+    <p class="hint">Booru tags, several with commas. The chat changes a locked trait only with your OK.</p>
+    {% for g in groups %}
+    <div class="trait-row"><span class="label">{{ g }}</span>
+      <div class="trait-tags">
+      {% for t in d.traits if t.group == g %}
+        <span class="chip trait{{ ' locked' if t.by == 'user' }}">{{ t.tag }}
+          <form {{ all("traits/" ~ ("unlock" if t.by == "user" else "lock")) }}><input type="hidden" name="tag" value="{{ t.tag }}"><button class="chip-btn" title="{{ 'locked: the chat leaves it alone. Click to open it' if t.by == 'user' else 'the chat may change it. Click to lock it' }}" aria-label="{{ 'unlock' if t.by == 'user' else 'lock' }} {{ t.tag }}">{{ "🔒" if t.by == "user" else "🔓" }}</button></form>
+          <form {{ all("traits/remove") }}><input type="hidden" name="tag" value="{{ t.tag }}"><button class="chip-btn" aria-label="remove {{ t.tag }}" title="remove">&times;</button></form></span>
+      {% endfor %}
+        <form {{ all("traits") }} class="trait-add"><input type="hidden" name="group" value="{{ g }}"><input id="trait-{{ g }}" hx-preserve name="tag" placeholder="add" aria-label="add to {{ g }}" autocomplete="off"></form>
+      </div></div>
+    {% endfor %}
+  </section>
+
+  <section class="card stack-sm">
+    <div class="row-head"><h2>LoRAs</h2><span class="spacer"></span><a class="small" href="/designer/loras">library</a></div>
+    {% for f, label in families.items() %}{% set mine = d.loras | selectattr("family", "equalto", f) | list %}
+    {% if mine %}<h3 class="lora-family">{{ label }}</h3>
+    {% for x in mine %}
+    <div class="design-lora">
+      <form {{ quiet("loras/edit") }} class="design-lora-form">
+        <input type="hidden" name="file" value="{{ x.file }}">
+        <label class="check" title="use it"><input type="checkbox" name="on"{{ " checked" if x.on }} aria-label="use {{ x.title }}"></label>
+        <b title="{{ x.file }}">{{ x.title or x.file }}</b>
+        {% if x.role == "image" %}<span class="pill sm" title="a pose, an action or a place: it is no part of the character">image only</span>{% endif %}
+        <input id="strength-{{ eid(x.file) }}" name="strength" type="number" min="{{ strengths[0] }}" max="{{ strengths[1] }}" step="any" value="{{ '%g' | format(x.strength) }}" aria-label="strength" title="strength; a slider can go far above 1 or below 0">
+        <input id="trigger-{{ eid(x.file) }}" name="trigger" value="{{ x.trigger }}" class="mono" aria-label="trigger" title="trigger" placeholder="no trigger">
+      </form>
+      <form {{ all("loras/remove") }}><input type="hidden" name="file" value="{{ x.file }}"><button class="ghost sm" aria-label="remove {{ x.title }}" title="remove">&times;</button></form>
+    </div>
+    {% endfor %}{% endif %}{% endfor %}
+    {% if d.loras | selectattr("on") | list | length > 1 %}<form {{ all("chat") }}><input type="hidden" name="text" value="Do the LoRAs in this design go together? Say which do not and why."><input type="hidden" name="only_suggest" value="1"><button class="sm"{% if open_message %} disabled{% endif %}>ask the AI if they go together</button></form>{% endif %}
+    <input id="design-lora-search" hx-preserve type="text" name="q" placeholder="Search the library: a dress, a name, a style" aria-label="Search the LoRA library" autocomplete="off"
+           hx-get="/designer/{{ d.name }}/hits" hx-trigger="input changed delay:300ms, refresh" hx-target="#lora-hits" hx-swap="outerHTML" hx-sync="this:replace">
+    <div id="lora-hits" hx-preserve></div>
+  </section>
+
+  <section class="card stack-sm">{# each field saves itself #}
+    <h2>Character and scene</h2>
+    <div class="fields-2">
+      <label class="field"><span class="label">Subject</span><select name="subject" {{ saves("settings", "change") }}>{% for s in subjects %}<option{{ " selected" if s == d.subject }}>{{ s }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="label">Rating</span><select name="rating" {{ saves("settings", "change") }}>{% for r in ratings %}<option{{ " selected" if r == d.rating }}>{{ r }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="field"><span class="label">Scene <span class="hint">framing, pose, place: no part of the character</span></span><textarea {{ saves("settings", "change") }} id="design-scene" name="scene" rows="2">{{ d.scene }}</textarea></label>
+    <label class="field"><span class="label">Description <span class="hint">in your own words; no part of the prompts here</span></span><textarea {{ saves("settings", "change") }} id="design-description" name="description" rows="2">{{ d.description }}</textarea></label>
+  </section>
+
+  <section class="card stack-sm" id="design-project">
+    <h2>Make it a project</h2>
+    {% if d.project %}<p class="small">{% if project_there %}Project <a href="/p/{{ d.project }}">{{ d.project }}</a> was made from this design.{% else %}The project {{ d.project }} was deleted.{% endif %}</p>{% endif %}
+    {% if not look %}<p class="hint">Pin the image the project starts from.</p>{% endif %}
+    <div class="stack-sm"{% if not look %} hidden{% endif %}>{# the fields stay on the page: what is typed must not be lost #}
+      <p class="hint">A character project to train a new LoRA: the pinned image is its illustration, the traits are its tags, and the description goes into its prompts. <span id="project-rating">Rating: {{ project_rating }}{% if project_rating != d.rating %} (the pinned image is rated higher than the design){% endif %}.</span> The design stays as it is.</p>
+      <form {{ all("project") }} hx-sync="this:drop" class="inline"><input id="project-name" hx-preserve name="project" value="{{ d.name if not d.project }}" required aria-label="Name of the project" autocomplete="off"><span id="project-go"><button{% if blocks %} disabled{% endif %}>Create project</button></span></form>
+    </div>
+  </section>
+
+  <details class="card" id="design-versions"><summary>Versions ({{ d.versions | length }})</summary>
+    <ol class="versions">{% for v in d.versions | reverse %}<li><span class="faint small">{{ v.n }}</span> <span>{{ v.what }}</span>
+      {% if loop.first %}<span class="pill sm">now</span>{% else %}<form {{ all("restore") }}><input type="hidden" name="n" value="{{ v.n }}"><button class="ghost sm">go back to this</button></form>{% endif %}</li>{% endfor %}</ol>
+  </details>
+</div>
+
+<div class="stack">
+  <form {{ all("render") }} id="render-form" class="card stack-sm">
+    <h2>Render</h2>
+    {% for f, label in families.items() %}
+    <div class="render-family">
+      <label class="check"><input type="checkbox" id="use-{{ f }}" hx-preserve name="use_{{ f }}"{{ " checked" if not d.checkpoints or f in d.checkpoints }}> {{ label }}</label>
+      <select id="checkpoint-{{ f }}" hx-preserve name="checkpoint_{{ f }}" aria-label="{{ label }} model">{% for m in listed[f] %}<option value="{{ m }}"{{ " selected" if m == chosen[f] }}>{{ m }}</option>{% else %}<option value="{{ chosen[f] }}">{{ chosen[f] }}</option>{% endfor %}</select>
+      <span id="count-{{ f }}" class="small {{ 'mismatch' if counts[f] >= many else 'faint' }}">{{ counts[f] }} LoRA{{ "s" if counts[f] != 1 }}</span>
+    </div>
+    {% endfor %}
+    <div class="inline">
+      <label class="inline small">images <input id="render-count" hx-preserve name="count" type="number" min="1" max="{{ max_count }}" value="2" class="num"></label>
+      <label class="inline small">seed <input id="render-seed" hx-preserve name="seed" type="number" min="0" placeholder="random" class="num wide"></label>
+      <span id="render-go"><button class="primary"{% if blocks %} disabled{% endif %}>Render</button></span>
+    </div>
+  </form>
+
+  <form {{ all("edit") }} class="card stack-sm" id="edit-form">
+    <h2>Change the pinned image</h2>
+    {% if not look %}<p class="hint">Pin the image you like best. You can then change single things on it and keep the rest.</p>{% endif %}
+    <div class="stack-sm"{% if not look %} hidden{% endif %}>
+    <input type="hidden" name="of" value="{{ d.look or "" }}">
+    <p class="hint">Qwen-Image redraws the pinned image with this one change and keeps the rest. LoRAs have no effect here. Each edit starts from the pinned image: pin a result to go on from it.</p>
+    <textarea id="edit-text" hx-preserve name="instruction" rows="2" maxlength="{{ max_instruction }}" placeholder="make her hair shorter" aria-label="What to change"></textarea>
+    <div class="inline"><label class="inline small">images <input id="edit-count" hx-preserve name="count" type="number" min="1" max="{{ max_count }}" value="2" class="num"></label>
+      <span id="edit-go"><button class="primary"{% if blocks or not look %} disabled{% endif %}>Change it</button></span></div>
+    </div>
+  </form>
+
+  <section class="card" id="design-images"{% if busy %} hx-get="/designer/{{ d.name }}" hx-trigger="every 3s" hx-select="#design-images" hx-swap="outerHTML settle:0ms"{% endif %}>
+    <div class="row-head"><h2>Images</h2><span class="hint">both families use the same seeds</span><span class="spacer"></span><button type="button" class="sm" id="compare" hidden>compare the two</button></div>
+    {% if images %}<div class="design-images">
+      {% for i in ([look] if look else []) + (images | rejectattr("id", "equalto", d.look) | list) %}
+      <figure class="cand{{ ' picked' if i.id == d.look }}{{ ' nsfw' if adult or i.adult or i.rating in adult_ratings }}">
+        {% if i.status == "done" %}
+        <div class="thumb"><img class="zoomable" src="/design-files/{{ d.name }}/{{ i.path }}" width="832" height="1216" loading="lazy" alt="{{ families[i.family] }}, seed {{ i.seed }}" data-caption="{{ families[i.family] }} · {{ i.checkpoint }} · seed {{ i.seed }} · version {{ i.version }}"></div>
+        {% elif i.status == "failed" %}<div class="failed">failed: {{ i.error }}</div>
+        {% else %}<div class="skeleton" style="aspect-ratio: 832 / 1216">rendering&hellip;</div>{% endif %}
+        <figcaption class="hint">{{ families[i.family] }} · seed {{ i.seed }} · version {{ i.version }}{% if i.parent %}<br>edited: {{ edits[i.id] | join(" → ") }}{% endif %}</figcaption>
+        {% if i.id in image_blocks %}<p class="mismatch">{{ image_blocks[i.id] }}</p>{% endif %}
+        {% for x in i.flags %}<p class="mismatch">{{ x }}</p>{% endfor %}
+        {% set missing, extra = seen[i.id] %}
+        {% if missing and i.id not in image_blocks %}<form {{ all("images/" ~ i.id ~ "/traits") }} class="seen"><span class="small">not seen on it:</span>{% for t in missing %}<button class="chip pick" name="remove" value="{{ t }}" title="take {{ t }} out of the traits">&minus; {{ t }}</button>{% endfor %}</form>{% endif %}
+        {% if extra and i.id not in image_blocks %}<details class="small" id="seen-{{ i.id }}"><summary>{{ extra | length }} more seen on it</summary>
+          <form {{ all("images/" ~ i.id ~ "/traits") }} class="seen">{% for g, t in extra %}<button class="chip pick" name="add" value="{{ t }}" title="add {{ t }} to the traits ({{ g }})">+ {{ t }}</button>{% endfor %}</form></details>{% endif %}
+        {% if i.status != "queued" %}<div class="cand-actions">
+          {% if i.status == "failed" %}<form {{ all("images/" ~ i.id ~ "/retry") }}><button class="sm">retry</button></form>
+          {% elif i.id == d.look %}<form {{ all("images/" ~ i.id ~ "/unpin") }}><button class="sm">pinned</button></form>
+          {% elif i.id not in image_blocks %}<form {{ all("images/" ~ i.id ~ "/pin") }}><button class="sm">pin</button></form>{% endif %}
+          {% if i.unread %}<form {{ all("images/" ~ i.id ~ "/read") }}><button class="sm">read it again</button></form>{% endif %}
+          {% if i.status == "done" %}<label class="check small"><input type="checkbox" class="compare-pick" id="compare-{{ i.id }}"> compare</label>{% endif %}
+          {% if i.status == "done" and i.id not in image_blocks %}<button type="button" class="ghost sm" data-show-ai="{{ i.id }}">show the AI</button>{% endif %}
+          <form {{ all("images/" ~ i.id ~ "/delete") }}><button class="ghost sm" onclick="return confirm('Delete this image?')">delete</button></form>
+        </div>
+        <details class="small" id="prompt-{{ i.id }}"><summary>prompt</summary><p class="mono small">{{ i.prompt }}</p><p class="faint small">{{ i.checkpoint }}{% for x in i.loras %} · {{ x.title }} {{ "%g" | format(x.strength) }}{% endfor %}</p></details>{% endif %}
+      </figure>
+      {% endfor %}
+    </div>{% else %}<p class="faint">Nothing rendered yet.</p>{% endif %}
+  </section>
+</div>
+</div></div>
+</div>
+</div>
+<dialog id="compare-view"><div class="compare-pair"></div><form method="dialog"><button class="sm">close</button></form></dialog>
+<details class="card danger-zone">
+  <summary>Delete this design</summary>
+  <form method="post" action="/designer/{{ d.name }}/delete" class="inline">
+    <label class="field"><span class="label">Type <b class="mono">{{ d.name }}</b> to confirm</span><input name="confirm" autocomplete="off"></label>
+    <button class="danger">Delete design and its images</button>
+  </form>
+</details>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Shot list<span class="count">{{ p.shots | length }}</span></h1>
+    {% if p.kind == "concept" %}
+    <p class="sub">The plan for the dataset. Edit any row, then generate. Each shot draws its people from the subject pool on the bible page; re-roll a row's people until they fit.</p>
+    {% else %}
+    <p class="sub">The plan for the dataset. Edit any row, then generate. The dimmed <span class="mono">sheet_…</span> rows are approved sheet panels.</p>
+    {% endif %}
+  </div>
+  <div class="toolbar" style="margin: 0">
+    <form method="post" action="/p/{{ p.name }}/shots/reroll" onsubmit="return confirm('Replace the whole shot plan with a new random one?')"><button>re-roll plan</button></form>
+    <form method="post" action="/p/{{ p.name }}/shots/add"><button>add random shot</button></form>
+    <form method="post" action="/p/{{ p.name }}/shots/generate"><button class="primary">Generate dataset images &rarr;</button></form>
+  </div>
+</div>
+{% if not p.plans_by_topup and p.stage not in ("new", "bible") %}{% include "_plan_fit.html" %}{% endif %}
+<div class="card table-wrap" id="shot-table" data-keep-scroll>
+<table>
+  <thead>
+  {% set ax = shot_axes(p) %}{% set concept = p.kind == "concept" %}
+  <tr><th>id</th>{% for axis in ax %}<th>{{ axis }}</th>{% endfor %}<th>{{ "people" if concept else "alt outfit" }}</th><th>alt style</th><th><span class="sr-only">actions</span></th></tr>
+  </thead>
+  <tbody>
+  {% for s in p.shots if not s.imported %}
+  <tr{% if s.panel %} class="sheet-row"{% endif %}>
+    <td><span class="id">{{ s.id }}</span></td>
+    {% if s.panel %}
+      {% for axis in ax %}<td>{{ s[axis] }}</td>{% endfor %}<td></td><td></td><td></td>
+    {% else %}
+      {% for axis in ax %}
+      <td><select name="{{ axis }}" form="f-{{ s.id }}" aria-label="{{ axis }} of {{ s.id }}">
+        {% for key in ax[axis] %}<option {% if s[axis] == key %}selected{% endif %}>{{ key }}</option>{% endfor %}
+      </select></td>
+      {% endfor %}
+      {% if concept %}
+      <td class="cast-cell">
+        <ul class="cast">{% for person in s.cast %}<li>{% if person.is_character() %}<a class="chip" href="/p/{{ person.character }}">{{ person.character }}</a>{% else %}{{ person.describe() }}{% endif %}{% if p.bible.concept_type == "action" and person.outfit %}<span class="faint">, {{ person.outfit }}</span>{% endif %}{% if person.role %}<span class="faint"> · {{ person.role }}</span>{% endif %}</li>{% endfor %}{% if s.viewer %}<li class="faint">viewer: {{ viewer_phrase(s.viewer) }}{% if s.viewer.role %} · {{ s.viewer.role }}{% endif %}</li>{% endif %}</ul>
+        {% if not s.candidates %}<form method="post" action="/p/{{ p.name }}/shots/{{ s.id }}/cast"><button class="ghost sm" title="draw new people for {{ s.id }}" aria-label="re-roll people of {{ s.id }}">re-roll people</button></form>{% endif %}
+      </td>
+      {% else %}
+      <td><input name="outfit" form="f-{{ s.id }}" value="{{ s.outfit or '' }}" placeholder="—" aria-label="alt outfit of {{ s.id }}"></td>
+      {% endif %}
+      <td><input name="style" form="f-{{ s.id }}" value="{{ s.style or '' }}" placeholder="—" aria-label="alt style of {{ s.id }}"></td>
+      <td>
+        <div class="row-actions">
+          <form id="f-{{ s.id }}" method="post" action="/p/{{ p.name }}/shots/{{ s.id }}"><button class="ghost sm">save</button></form>
+          <form method="post" action="/p/{{ p.name }}/shots/{{ s.id }}/delete"><button class="ghost sm danger">delete</button></form>
+        </div>
+      </td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

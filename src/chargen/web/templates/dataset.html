@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/dataset" hx-select="#live" hx-swap="outerHTML"
+     hx-trigger="every 3s [!document.activeElement.matches('textarea, input, select')]"{% endif %}>
+<div class="page-head">
+  <div>
+    <h1>Dataset<span class="count">{{ m.count }} / {{ m.need }} images</span>{% if m.full %} <span class="pill ok">full</span>{% endif %}</h1>
+    <p class="sub">{% if p.source == "import" %}Your imported images and the approved edits made from them.{% elif p.source == "lora" %}The approved images the old LoRA drew: the new one trains on them.{% else %}The approved images the LoRA trains on.{% endif %}
+      Only approved images count; a top-up plans the shots the dataset still lacks and sends them to review.</p>
+  </div>
+</div>
+{% if error %}<div class="callout bad">{{ error }}{% if "caption" in error %} <a href="/p/{{ p.name }}/captions">Open the captions page</a>{% endif %}</div>{% endif %}
+{% if message %}<div class="callout ok">{{ message }}</div>{% endif %}
+{% if p.dataset_queued and not p.training.active() %}<div class="callout ok">Training queued: captions and the export first.</div>{% endif %}
+{% if p.training.active() %}<div class="callout ok">Training {{ p.training.status }}: <a href="/p/{{ p.name }}/test">follow it on the Test page</a>.</div>{% endif %}
+{% if p.source == "import" and p.import_skipped %}<div class="callout warn"><strong>Skipped in the last upload:</strong> {{ p.import_skipped | join("; ") }}</div>{% endif %}
+
+<section class="card ds-meter">
+  <div class="ds-bar"><i style="width: {{ [100, (100 * m.count / m.need) | round | int] | min if m.need else 100 }}%"></i></div>
+  <div class="chips">
+    {% for r in m.rules %}<span class="chip{{ ' ok' if r.have >= r.need else ' short' if r.plannable }}"{% if not r.plannable %} title="not applicable: no planned shot can show it, so it never blocks the meter"{% endif %}>{{ r.name }} {{ r.have }}/{{ r.need }}</span>{% endfor %}
+  </div>
+  {% if trust %}<p class="faint small">{% if trust.passed %}You rejected {{ trust.passed_rejected }} of the {{ trust.passed }} image{{ "s" if trust.passed != 1 }} the tagger passed{% if trust.flagged %}, and approved {{ trust.flagged_approved }} of the {{ trust.flagged }} it flagged{% endif %}.{% else %}You approved {{ trust.flagged_approved }} of the {{ trust.flagged }} image{{ "s" if trust.flagged != 1 }} the tagger flagged.{% endif %}</p>{% endif %}
+  <div class="ds-actions">
+    {% set again = p.topup_rounds >= max_rounds %}
+    <form method="post" action="/p/{{ p.name }}/dataset/topup" class="inline">
+      {% if again %}<input type="hidden" name="force" value="1">{% endif %}
+      <button class="{{ '' if m.full or pending else 'primary' }}"{% if m.full %} disabled title="the dataset is full"{% endif %}>{{ "Top up anyway" if again else "Top up" }}</button>
+    </form>
+    {% if again and not m.full %}<span class="faint small">{{ max_rounds }} top-ups in a row did not fill it: look at the review page first (are the {{ "renders" if p.source == "lora" else "edits" }} failing?).</span>{% endif %}
+    {% if pending %}<a href="/p/{{ p.name }}/review">{{ pending }} waiting for review</a>{% endif %}
+    <span class="spacer"></span>
+    <form method="post" action="/p/{{ p.name }}/dataset/train" class="inline">
+      <button{% if p.dataset_queued %} disabled title="a dataset training is already queued"{% elif p.training.active() %} disabled title="a training is already queued or running"{% elif p.stage in ("new", "bible") %} disabled title="finish the bible first"{% elif not m.count %} disabled title="nothing approved yet"{% endif %}>Train</button>
+    </form>
+  </div>
+  <details class="adjust ds-target" id="ds-target" hx-preserve="true"{% if p.options.target.min_images or p.options.target.rules is not none %} open{% endif %}>
+    <summary>target{% if p.options.target.train_when_full %} · trains when full{% endif %}</summary>
+    <form method="post" action="/p/{{ p.name }}/dataset/target" class="adjust-body">
+      <div class="ds-target-fields">
+        <label class="field"><span class="label">Images</span><input type="number" name="min_images" min="1" max="500" value="{{ m.need }}"></label>
+        {% for r in m.rules %}<label class="field"><span class="label">{{ r.name }}</span><input type="number" name="rule_{{ r.name }}" min="0" max="500" value="{{ r.need }}"></label>{% endfor %}
+      </div>
+      <label class="check"><input type="checkbox" name="train_when_full"{% if p.options.target.train_when_full %} checked{% endif %}> train when full (captions, export and training run by themselves)</label>
+      <div class="inline">
+        <button name="action" value="save">Save target</button>
+        <button name="action" value="defaults" class="ghost">Back to the defaults</button>
+      </div>
+    </form>
+  </details>
+</section>
+
+{% if p.plans_by_topup and p.stage not in ("new", "bible") %}{% include "_plan_fit.html" %}
+{% elif p.plan_fit.values %}<p class="faint small">Top-ups follow the <a href="/p/{{ p.name }}/shots#plan-fit">plan settings on the Shots page</a>.</p>{% endif %}
+
+{% if p.source == "import" %}
+<section class="card ds-import">
+  <form method="post" action="/p/{{ p.name }}/dataset/import" enctype="multipart/form-data" class="inline">
+    <input type="file" name="image" accept="image/*" multiple required>
+    <button>Add images</button>
+  </form>
+  {% if untagged and not busy %}
+  <form method="post" action="/p/{{ p.name }}/dataset/retag" class="inline">
+    <button class="ghost" title="the tagger has not read some imported images (it failed, or the job was stopped)">Read the images again</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/p/{{ p.name }}/dataset/references" id="refs" class="inline">
+    {% if refs_locked %}
+    <span class="faint small">References: the concept sheet was drawn from them, so they stay.</span>
+    {% else %}
+    <button>Use the checked images as references</button>
+    <span class="faint small">Up to {{ ref_limit }}: the edits copy the character from them.</span>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
+
+<div class="ds-grid">
+{% for it in items %}{% set s = it.shot %}{% set wh = img_size(p.name, it.rel) %}
+  <figure class="ds-item{{ ' ref' if it.ref }}" data-shot="{{ s.id }}">
+    <div class="thumb"><img class="zoomable" src="/files/{{ p.name }}/{{ it.rel }}" loading="lazy"{% if wh %} width="{{ wh[0] }}" height="{{ wh[1] }}"{% endif %} alt="{{ s.id }}" data-caption="{{ s.id }}{% if s.tags_caption %}: {{ s.tags_caption }}{% endif %}"></div>
+    <figcaption>
+      <span class="id">{{ s.id }}</span>
+      <span class="pill sm{{ ' accent' if it.badge == 'imported' }}">{{ it.badge }}</span>
+      {% if s.imported and p.source == "import" %}<label class="check small"><input type="checkbox" id="ref-{{ s.id }}" hx-preserve="true" form="refs" name="ref" value="{{ s.id }}"{% if it.ref %} checked{% endif %}{% if refs_locked %} disabled{% endif %}> reference</label>{% endif %}
+      <span class="spacer"></span>
+      <form method="post" action="/p/{{ p.name }}/dataset/{{ s.id }}/remove" class="inline"{% if s.imported %} onsubmit="return confirm('Delete this imported image for good?')"{% endif %}>
+        <button class="ghost danger sm" title="{{ 'delete the imported image' if s.imported else 'reject it (the review page can unreject it)' }}">remove</button>
+      </form>
+    </figcaption>
+    {% if wh and wh | min < small %}<div class="mismatch">too small for training ({{ wh[0] }}×{{ wh[1] }})</div>{% endif %}
+  </figure>
+{% else %}
+  <p class="empty">Nothing approved yet.</p>
+{% endfor %}
+</div>
+</div>
+{% endblock %}

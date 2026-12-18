@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Translate a LoRA · chargen{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Translate a LoRA{% if loras %}<span class="count">{{ loras | length }}</span>{% endif %}</h1>
+    <p class="sub">Pick an Illustrious or SDXL LoRA. It draws a dataset on its own checkpoints, you review the images, and a new LoRA is trained from them for Anima or MOSS-Image.</p>
+  </div>
+</div>
+{% if error %}<div class="callout bad">ComfyUI does not answer, so its LoRAs cannot be listed: {{ error }}</div>{% endif %}
+<form method="post" action="/translate" class="layout" id="translate">
+  <section class="card lora-picker">
+    <label class="field"><span class="label">Search <span class="hint">file name, trigger or a training tag that is not very rare</span></span>
+      <input type="text" id="lora-search" autocomplete="off" placeholder="e.g. pov"></label>
+    <div class="lora-list" id="lora-list" data-keep-scroll>
+    {% for x in loras %}
+      {% set path = x.file.replace("\\", "/") %}{% set stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0] %}
+      <label class="lora-row" data-search="{{ (path ~ ' ' ~ x.trigger ~ ' ' ~ x.searchable | join(' ')) | lower }}">
+        <input type="radio" name="file" value="{{ x.file }}" data-stem="{{ stem }}" required>
+        <span class="lora-info">
+          <span class="lora-name">{{ stem }}{% if not x.arch %} <span class="pill sm warn" title="the file does not say which model it was made for: the probe shows whether it works">unknown base</span>{% endif %}</span>
+          <span class="faint small" title="{{ x.file }}">{{ x.file }}</span>
+          {% if x.trigger %}<span class="small">trigger <span class="mono">{{ x.trigger }}</span></span>{% endif %}
+          {% if x.top %}<span class="faint small">{{ x.top | join(", ") }}</span>{% else %}<span class="faint small">no training tags in the file: you fill in the bible</span>{% endif %}
+        </span>
+      </label>
+    {% endfor %}
+    </div>
+    <p class="empty" id="lora-none"{% if loras %} hidden{% endif %}>No LoRA matches.</p>
+  </section>
+  <aside class="card sticky stack-sm">
+    <h2 class="card-title" style="margin: 0">New project</h2>
+    <p class="small" id="lora-picked" style="overflow-wrap: anywhere">No LoRA picked yet.</p>
+    <div class="field"><span class="label" id="lbl-kind">What does it teach?</span>
+      <div class="seg" role="radiogroup" aria-labelledby="lbl-kind">
+        <label><input type="radio" name="kind" value="character" checked>character</label>
+        <label><input type="radio" name="kind" value="outfit">outfit</label>
+        <label><input type="radio" name="kind" value="action">action</label>
+      </div></div>
+    <label class="field"><span class="label">Rating <span class="hint">nsfw, explicit: adults only</span></span>
+      <select name="rating">{% for r in ["safe", "sensitive", "nsfw", "explicit"] %}<option value="{{ r }}"{% if loop.first %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+    <label class="field"><span class="label">Name <span class="hint">letters, digits, _ and -</span></span>
+      <input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" placeholder="from the file name" autocomplete="off"></label>
+    <button class="primary"{% if not loras %} disabled{% endif %}>Create</button>
+    <p class="faint small">A POV, pose or interaction is an action. Style, slider and detail LoRAs cannot be translated yet.</p>
+  </aside>
+</form>
+{% endblock %}

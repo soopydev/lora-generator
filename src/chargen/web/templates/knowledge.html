@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Knowledge · chargen{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Knowledge{% if entries %}<span class="count">{{ entries | length }}</span>{% endif %}</h1>
+    <p class="sub">Short explanations for the AI, shared by all projects. When one of an entry's tags comes up in a correction, a second opinion or a caption, the AI reads the entry first.</p>
+  </div>
+  <a class="button primary" href="/knowledge/new">New entry</a>
+</div>
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+<div class="rows">
+{% for e in entries %}
+<section class="card row knowledge-row">
+  <div class="row-head">
+    <div class="chips">{% for t in e.tags %}<span class="chip mono">{{ t }}</span>{% endfor %}</div>
+    <span class="spacer"></span>
+    <a class="button ghost sm" href="/knowledge/{{ e.id }}">edit</a>
+    <form method="post" action="/knowledge/{{ e.id }}/delete" class="inline" onsubmit="return confirm('Delete this entry?')"><button class="ghost danger sm">delete</button></form>
+  </div>
+  <p style="margin: 8px 0 0">{{ e.look }}</p>
+  {% if e.unlike %}<p class="muted small" style="margin: 4px 0 0">Not to be confused with {{ e.unlike }}</p>{% endif %}
+  {% if e.images %}<div class="people">{% for x in e.images %}<img class="zoomable" src="/knowledge/files/{{ x }}" loading="lazy" alt="example of {{ e.tags[0] }}" data-caption="{{ e.tags[0] }}">{% endfor %}</div>{% endif %}
+</section>
+{% else %}{% if not error %}
+<p class="empty">Nothing here yet. Add an entry, or save one after a correction.</p>{% endif %}
+{% endfor %}
+</div>
+{% endblock %}

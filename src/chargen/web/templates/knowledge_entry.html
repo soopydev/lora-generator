@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Knowledge · chargen{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ "Edit entry" if entry else "New entry" }}</h1>
+  <p class="sub">Say what a stranger would need to recognise it in a picture. One plain sentence works best.</p></div></div>
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+<form method="post" action="/knowledge" enctype="multipart/form-data" class="card stack-sm" style="max-width: 760px">
+  {% if entry %}<input type="hidden" name="id" value="{{ entry.id }}">{% endif %}
+  <label class="field"><span class="label">Tags <span class="hint">the entry is found by these, separated by commas; the first one is its name</span></span><input name="tags" value="{{ form.tags }}" class="mono" required autocomplete="off" placeholder="choker, black choker"></label>
+  <label class="field"><span class="label">What it looks like</span><textarea name="look" rows="2" required placeholder="a tight band around the neck, without a buckle">{{ form.look }}</textarea></label>
+  <label class="field"><span class="label">Easily confused with <span class="hint">optional</span></span><input name="unlike" value="{{ form.unlike }}" autocomplete="off" placeholder="a collar, which is wider and has a buckle or ring"></label>
+  <div class="field"><span class="label">Example images <span class="hint">optional, at most {{ max_images }}, copied: a reminder for you, the AI reads only the text</span></span>
+    {% if entry and entry.images %}<div class="people">{% for x in entry.images %}<label class="check small" style="flex-direction: column; align-items: flex-start"><img src="/knowledge/files/{{ x }}" alt="example {{ loop.index }}"><span><input type="checkbox" name="drop" value="{{ x }}"> remove</span></label>{% endfor %}</div>{% endif %}
+    {% if form.picture %}<input type="hidden" name="project" value="{{ form.project }}">
+    <div class="people"><label class="check small" style="flex-direction: column; align-items: flex-start"><img src="/files/{{ form.project }}/{{ form.picture }}" alt="from {{ form.project }}"><span><input type="checkbox" name="picture" value="{{ form.picture }}" checked> copy this image</span></label></div>{% endif %}
+    <input type="file" name="image" accept="image/*" multiple>
+  </div>
+  <div class="inline"><button class="primary">Save</button><a class="button ghost" href="/knowledge">Cancel</a></div>
+</form>
+{% endblock %}

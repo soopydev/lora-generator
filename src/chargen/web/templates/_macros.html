@@ -1,0 +1,22 @@
+{# One generated candidate: thumbnail (zoomable, with real size), its pick/approve form and mismatch warnings.
+   The lightbox copies the figure's forms and .mismatch lines, so keep them inside the <figure>. #}
+{% macro candidate(p, c, picked, alt, caption, action, label, key=None, warnings=(), opinions=(), add_tag="") -%}
+<figure class="cand{% if picked %} picked{% endif %}">
+  {% if c.status == "done" %}
+    {% set sz = img_size(p.name, c.path) %}
+    <div class="thumb">
+      <img class="zoomable" style="height:auto" src="/files/{{ p.name }}/{{ c.path }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="{{ alt }}" data-caption="{{ caption }}">
+      {% if picked %}<span class="badge" aria-label="picked">&#10003;</span>{% endif %}
+    </div>
+    {% if action %}{# no action: nothing to pick (a reference that is its own panel) #}
+    <div class="cand-actions">
+      <form method="post" action="{{ action }}"><button class="sm"{% if key %} data-key="{{ key }}"{% endif %}>{{ label }}{% if key %} <kbd>{{ key }}</kbd>{% endif %}</button></form>
+    </div>
+    {% endif %}
+    {% for m in warnings %}<div class="mismatch">{{ m }}</div>{% endfor %}
+    {% for o in opinions %}{% if o.seen %}<form method="post" action="{{ add_tag }}" class="opinion"><input type="hidden" name="tag" value="{{ o.tag }}"><span>{{ o.text }}</span><button class="ghost sm" title="add the tag {{ o.tag }} to this image">add tag</button></form>
+    {% else %}<div class="mismatch">{{ o.text }}</div>{% endif %}{% endfor %}
+  {% elif c.status == "failed" %}<div class="failed">failed: {{ c.error }}</div>
+  {% else %}<div class="skeleton">generating…</div>{% endif %}
+</figure>
+{%- endmacro %}

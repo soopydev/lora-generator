@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Projects{% if projects %}<span class="count">{{ projects | length }}</span>{% endif %}</h1>
+    <p class="sub">An illustration of a character, or a few images of an outfit or an action, in; a captioned LoRA dataset out.</p>
+  </div>
+  {% if projects | selectattr("adult") | list %}<label class="check"><input type="checkbox" id="show-nsfw"> Show NSFW</label>{% endif %}
+</div>
+<div class="project-grid">
+  <form method="post" action="/projects" enctype="multipart/form-data" class="card project-card new">
+    <h2>New project</h2>
+    <div class="seg" role="radiogroup" aria-label="Start from">
+      <label><input type="radio" name="source" value="illustration" checked>from images</label>
+      <label><input type="radio" name="source" value="import">import a dataset</label>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Project kind">
+      <label><input type="radio" name="kind" value="character" checked>character</label>
+      <label><input type="radio" name="kind" value="outfit">outfit</label>
+      <label><input type="radio" name="kind" value="action">action</label>
+    </div>
+    <label class="field"><span class="label">Rating <span class="hint">nsfw, explicit: adults only</span></span>
+      <select name="rating">{% for r in ["safe", "sensitive", "nsfw", "explicit"] %}<option value="{{ r }}"{% if loop.first %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+    <label class="dropzone">
+      <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <img class="dz-preview" alt="" hidden>
+      <span class="dz-text"><span data-kind-text="character">Drop the character illustration</span><span data-kind-text="concept" hidden>Drop 1–5 images of the <span class="dz-kind">outfit</span></span><span data-kind-text="import" hidden>Drop the images of your dataset</span><br><span class="faint small">or click to choose</span></span>
+      <span class="dz-name" hidden></span>
+      <input type="file" name="image" accept="image/*" multiple required aria-label="Source images">
+    </label>
+    <label class="field"><span class="label">Name <span class="hint">letters, digits, _ and -</span></span>
+      <input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" placeholder="e.g. Rika" autocomplete="off"></label>
+    <button class="primary">Create and analyze</button>
+    <p class="small center-text">or <a href="/translate">translate an old LoRA &rarr;</a></p>
+  </form>
+  {% for proj in projects %}
+  {% if proj.stage == "unreadable" %}
+  <div class="card project-card unreadable">
+    <div class="project-thumb unreadable-thumb"><p class="faint small">project.json could not be read</p><a class="button danger sm" href="/p/{{ proj.name }}/delete">Delete…</a></div>
+    <div class="project-meta"><span class="name" title="{{ proj.name }}">{{ proj.name }}</span><span class="pill stage bad">unreadable</span></div>
+  </div>
+  {% else %}
+  <a class="card project-card{% if proj.adult %} nsfw{% endif %}" href="/p/{{ proj.name }}">
+    <div class="project-thumb">
+      {% if proj.lora %}<span class="pill sm ok lora-ready" title="an epoch is chosen for scenes">LoRA ready</span>{% endif %}
+      {% if proj.image %}{% set sz = img_size(proj.name, proj.image) %}<img src="/files/{{ proj.name }}/{{ proj.image }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="">{% endif %}
+    </div>
+    <div class="project-meta"><span class="name" title="{{ proj.name }}">{{ proj.name }}</span>{% if proj.kind and proj.kind != "character" %}<span class="pill kind">{{ proj.kind }}</span>{% endif %}{% if proj.rating != "safe" %}<span class="pill rating{% if proj.adult %} warn{% endif %}">{{ proj.rating }}</span>{% endif %}<span class="pill stage{% if not proj.image and not proj.translated %} bad{% endif %}">{{ proj.stage }}</span></div>
+  </a>
+  {% endif %}
+  {% endfor %}
+</div>
+{% if not projects %}<p class="empty">No projects yet. Create the first one with an illustration.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% macro cell(c, row, label, stale) %}
+        <figure class="cand{{ ' stale' if stale }}">
+          {% if not c %}<div class="skeleton idle">not rendered</div>
+          {% elif c.status == "done" %}{% set sz = img_size(p.name, c.path) %}
+            <div class="thumb"><img class="zoomable" style="height:auto" src="/files/{{ p.name }}/{{ c.path }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="prompt {{ row + 1 }}, {{ label }}" data-caption="prompt {{ row + 1 }} &middot; {{ label }} &middot; {{ c.text }}"></div>
+          {% elif c.status == "failed" %}
+            <div class="failed">failed: {{ c.error }}</div>
+            <form method="post" action="/p/{{ p.name }}/test/{{ c.id }}/retry"><button class="sm">retry</button></form>
+          {% else %}<div class="skeleton">rendering&hellip;</div>{% endif %}
+        </figure>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Test</h1>
+    <p class="sub">Train the exported dataset, then compare every saved epoch on the same prompts and seeds. ComfyUI renders the grid with the base model below and the LoRA. The last suggested prompt has no trigger: it should <em>not</em> {% if p.kind == "concept" %}show the {{ subject_word(p) }}{% else %}look like the character{% endif %}.</p>
+  </div>
+</div>
+<script>
+  // Keep polling while the user types in a preserved form (hx-preserve keeps it across swaps); pause only for
+  // other fields. A named function: htmx rewrites bare names inside a trigger filter.
+  function loraIdle() {
+    const el = document.activeElement;
+    return !(el && el.matches("textarea, input, select")) || !!el.closest("[hx-preserve]");
+  }
+</script>
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/test" hx-select="#live" hx-swap="outerHTML"
+     hx-trigger="every 3s [loraIdle()]"{% endif %}>
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+{% set t = p.training %}
+<section class="card stack-sm">
+  <div class="row-head">
+    <h2>Training</h2>
+    <span class="pill sm{{ {'done': ' ok', 'failed': ' bad', 'cancelled': ' warn', 'queued': ' accent', 'running': ' accent'}.get(t.status, '') }}">{{ t.status }}</span>
+    {% if run %}<span class="hint">LoRA run <span class="mono">{{ run.run_id }}</span> &middot; {{ trained.label if trained else run.backend }}{% if run.model %} <span class="mono">{{ run.model }}</span>{% endif %} &middot; {{ epochs | length }} saved epoch{{ "s" if epochs | length != 1 }}</span>{% endif %}
+  </div>
+  {% if t.active() %}
+    <div class="inline">
+      <span class="status-text">{% if t.status == "queued" %}waiting for the worker&hellip;{% elif t.reg and t.reg_total and t.reg_done < t.reg_total and not t.step %}regularization images {{ t.reg_done }} / {{ t.reg_total }}{% else %}step {{ t.step }} / {{ t.total or "?" }} &middot; epoch {{ t.epoch }} / {{ t.epochs }}{% endif %}
+        <span class="progress"><i style="width: {{ (100 * t.step / t.total) | round | int if t.total else ((100 * t.reg_done / t.reg_total) | round | int if t.reg_total else 0) }}%"></i></span></span>
+      <form method="post" action="/p/{{ p.name }}/train/cancel" onsubmit="return confirm('Stop the training? Epochs saved so far are kept.')"><button class="ghost sm">cancel</button></form>
+    </div>
+    {% if log_tail %}<pre class="log">{{ log_tail }}</pre>{% endif %}
+  {% else %}
+    {% if not dataset %}
+      <div class="callout warn">Export the dataset on the captions page first.</div>
+    {% elif not env_ready %}
+      <div class="callout warn">The training environment is not set up: run <code>uv run chargen setup-training</code> once, then reload this page.</div>
+    {% else %}
+      {% if t.status == "failed" and t.error %}<div class="callout bad">{{ t.error }}</div>{% endif %}
+      <form method="post" action="/p/{{ p.name }}/train" class="train-form" id="train-form" hx-preserve="true"
+            {% if run %}onsubmit="return confirm('Train again? This replaces the current LoRA files and clears the grid.')"{% endif %}>
+        <label class="field"><span class="label">Base model</span><select name="model">{% for b, ms in train_groups %}{% if ms %}<optgroup label="{{ b.label }}">{% for m, missing in ms %}<option value="{{ m }}" data-backend="{{ b.key }}" data-epochs="{{ b.defaults.epochs }}" data-dim="{{ b.defaults.dim }}" data-lr="{{ b.defaults.lr }}"{{ " selected" if m == p.grid.model }}>{{ m }}{{ " (not in ComfyUI)" if missing }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>
+        <label class="field"><span class="label">Epochs</span><input name="epochs" type="number" min="1" max="100" value="{{ train_values.epochs }}"></label>
+        <label class="field"><span class="label">Rank</span><input name="dim" type="number" min="1" max="256" value="{{ train_values.dim }}"></label>
+        <label class="field"><span class="label">Learning rate</span><input name="lr" class="mono" value="{{ train_values.lr }}"></label>
+        <label class="check" title="the base model renders each caption without the trigger first; they are trained alongside, so what the LoRA learns stays with the trigger. About twice the training steps.">
+          <input type="checkbox" name="reg"{% if p.options.reg_images %} checked{% endif %}> regularization images</label>
+        <button class="primary">{{ "Train again" if run else "Train" }}</button>
+      </form>
+      <p class="hint">Changing the base model fills in its backend's defaults. {% for b, ms in train_groups %}{{ b.label }} saves {{ "every epoch" if b.defaults.save_every == 1 else "every %d epochs" % b.defaults.save_every }}{{ "; " if not loop.last else "." }}{% endfor %} Training takes the GPU: ComfyUI unloads its models first and reloads them on its next job.</p>
+    {% endif %}
+    {% if log_tail %}<details><summary class="hint">train.log (last lines)</summary><pre class="log">{{ log_tail }}</pre></details>{% endif %}
+  {% endif %}
+</section>
+
+{% if no_trigger %}<div class="callout warn">No prompt contains the trigger <span class="mono">{{ trigger }}</span> (it changed after the prompts were saved?): the grid would not test the LoRA's {{ subject_word(p) }}. <em>Reset to suggestions</em> below.</div>{% endif %}
+{% if chosen_problem %}<div class="callout warn">The epoch chosen for scenes ({{ epoch_label(p.lora.epoch) }}) can no longer be used: {{ chosen_problem }}.</div>{% endif %}
+{% if epochs %}
+<section class="card lora-grid-wrap">
+  <div class="row-head grid-head"><h2>Grid</h2><span class="hint">same seed per row, so the {% if p.source_lora %}epochs' {% endif %}columns differ only by epoch</span>
+    <span class="spacer"></span><button form="grid-form" class="primary sm" name="action" value="render"{% if t.active() %} disabled title="wait for the training"{% endif %}>Render grid</button></div>
+  <div class="lora-grid" style="--cols: {{ epochs | length + (1 if p.source_lora else 0) }}">
+    {% if p.source_lora %}<div class="col-head" title="{{ p.source_lora.file }}, with the prompt in its own words">original <span class="hint">the old LoRA, strength {{ p.source_lora.strength }}</span></div>{% endif %}
+    {% for e in epochs %}<div class="col-head">{{ e.label }}
+      {% set in_use = chosen and chosen.epoch == e.key %}
+      {% if in_use %}<span class="pill sm ok" title="scenes render with this epoch">in use</span> <a href="/p/{{ p.name }}/civitai" title="the fields and files for civitai.com">Civitai</a>{% endif %}
+      {% if not t.active() %}<form method="post" action="/p/{{ p.name }}/lora/choose" class="use-epoch">
+        <input type="hidden" name="epoch" value="{{ e.key }}"><input type="hidden" name="run_id" value="{{ run.run_id }}">
+        <input name="strength" type="number" step="0.05" min="0" max="2" value="{{ chosen.strength if chosen else p.grid.strength }}" aria-label="strength" title="LoRA strength scenes use">
+        <button class="sm">{{ "update" if in_use else "use this epoch" }}</button></form>
+      {% elif in_use %}<span class="hint">strength {{ chosen.strength }}</span>{% endif %}</div>{% endfor %}
+    {% for text in p.grid.prompts %}{% set row = loop.index0 %}
+      <div class="row-text" title="{{ text }}"><b>{{ loop.index }}</b> {{ short_prompt(text) }}</div>
+      {% if p.source_lora %}{% set c = originals.get(row) %}{{ cell(c, row, "original", c and c.status != "failed" and c.id not in current_originals) }}{% endif %}
+      {% for e in epochs %}{% set c = cells.get((row, e.key)) %}{{ cell(c, row, e.label, c and not c.matches(p.grid, run.run_id)) }}{% endfor %}
+    {% endfor %}
+  </div>
+  <p class="hint">In ComfyUI these LoRAs appear as <span class="mono">chargen\{{ p.name }}\{{ run.run_id }}\&hellip;{{ "_comfy" if not trained or trained.converts }}.safetensors</span> once the grid was rendered.</p>
+</section>
+{% else %}
+<div class="card empty">No LoRA yet: train one above (or with <code>uv run chargen train {{ p.name }}</code>).</div>
+{% endif %}
+
+{# hx-preserve keeps typed prompts across polls; for the same reason nothing in it may depend on state that changes
+   while polling (the Render button above is outside it and is disabled during training instead) #}
+<form method="post" action="/p/{{ p.name }}/test" class="card stack-sm" id="grid-form" hx-preserve="true">
+  <div class="row-head"><h2>Prompts</h2><span class="hint">{{ "suggested from the bible and the dataset; saved with the first save or render" if suggested else "one row each; empty a prompt to delete it" }}</span></div>
+  <div class="fields-3">
+    <label class="field"><span class="label">Base model</span><select name="model">{% for m, missing in models %}<option value="{{ m }}"{{ " selected" if m == p.grid.model }}>{{ m }}{{ " (not in ComfyUI)" if missing }}</option>{% endfor %}</select></label>
+    <label class="field"><span class="label">LoRA strength</span><input name="strength" type="number" step="0.05" min="0" max="2" value="{{ p.grid.strength }}"></label>
+    <label class="field"><span class="label">Seed <span class="hint">row n uses seed + n</span></span><input name="seed" type="number" min="0" value="{{ p.grid.seed }}"></label>
+  </div>
+  {% for text in prompts %}
+    <label class="field"><span class="label">Prompt {{ loop.index }}</span><textarea name="prompt" rows="2" class="mono">{{ text }}</textarea></label>
+  {% endfor %}
+  <label class="field"><span class="label">Add a prompt</span><textarea name="prompt" rows="2" class="mono" placeholder="optional"></textarea></label>
+  <label class="field"><span class="label">Negative prompt</span><textarea name="negative" rows="2" class="mono">{{ p.grid.negative }}</textarea></label>
+  <div class="inline">
+    <button class="primary" name="action" value="render">Render grid</button>
+    <button name="action" value="save">save</button>
+    <button class="ghost" name="action" value="reset">reset to suggestions</button>
+  </div>
+</form>
+</div>
+{% endblock %}

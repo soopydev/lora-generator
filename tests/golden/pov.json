@@ -1,0 +1,2199 @@
+{
+ "pov_hands_one": {
+  "analyze_prompt": "Look at this image and describe only the action or pose the people perform (body positions, where they touch each other), not the people themselves (no face, hair, skin or body type). Answer with JSON only, using these keys: \"description\" (one or two sentences, only what is shared by every person showing it: leave out jewelry or accessories that only one person wears), \"people\" (how many people the action involves: 1, 2 or 3; in a first-person view do not count the viewer), \"roles\" (only when the people do different things: one short phrase per person saying what that person does, in the third person, e.g. \"carries the other on their back\", listed in the order the people stand from left to right in the image; an empty list when they all do the same), \"pov\" (true when the image is a first-person view: the camera is the eyes of someone in the scene, whom the people look at, reach towards or touch, or whose own hands, arms or legs show at the edge of the image; false otherwise), \"viewer\" (only for a first-person view: what the viewer does, in the third person, e.g. \"holds out banknotes to her\"; an empty string when the viewer only watches), \"style\" (one sentence: art style, line work, coloring).",
+  "panel_keys": [
+   "view1",
+   "view2"
+  ],
+  "panels": {
+   "view1": {
+    "refs": [
+     "source1"
+    ],
+    "label": "reference 1, eye level",
+    "size": [
+     1152,
+     1536
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, at eye level. There is exactly one person in the image. Turn the person into a plain, featureless, smooth grey mannequin with a blank face, no hair and no clothing, in exactly the same pose and place, and the viewer's own hands, arms or legs at the edge of the frame into grey mannequin hands, arms or legs that stay exactly where they are. Keep the objects the person holds exactly as they are. Replace the background with plain white. Action notes: She takes the money the viewer holds out. Key elements: banknote. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote"
+     ],
+     [],
+     []
+    ]
+   },
+   "view2": {
+    "refs": [
+     "source2"
+    ],
+    "label": "reference 2, looking up at them",
+    "size": [
+     1664,
+     928
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, looking up at the people from below. There is exactly one person in the image. Turn the person into a plain, featureless, smooth grey mannequin with a blank face, no hair and no clothing, in exactly the same pose and place. Keep the objects the person holds exactly as they are. Replace the background with plain white. The viewer's own body is not in the image. Action notes: She takes the money the viewer holds out. Key elements: banknote. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote"
+     ],
+     [],
+     []
+    ]
+   }
+  },
+  "shots": {
+   "g_front_neutral": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view1"
+     ]
+    ],
+    "prompt": "Place the person on a plain white background. A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the person faces the viewer, in exactly the mannequin's pose. Expression: calm neutral expression with a closed mouth. Person 1 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on a mannequin. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Action notes: She takes the money the viewer holds out. Draw it as a clean, modern anime-style illustration. Exactly one person in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1152,
+     1536
+    ],
+    "background_fix": null,
+    "tags": "1girl, 1boy, paycpt, pov, pov hands, red hair, short hair, smile, cafe",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe the person's appearance: hair color, hairstyle, skin and build, and their clothing. Do not describe the art style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1girl and the viewer",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: red hair"
+     ],
+     [],
+     [
+      "viewer's hands missing",
+      "hair color not as planned: red hair"
+     ]
+    ]
+   },
+   "g_front_smile": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view1"
+     ]
+    ],
+    "prompt": "Place the person on a plain pastel-colored background. A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the person faces the viewer, in exactly the mannequin's pose. Expression: gentle smile. Person 1 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on a mannequin. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Action notes: She takes the money the viewer holds out. Render the image in a watercolor style. Exactly one person in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1152,
+     1536
+    ],
+    "background_fix": null,
+    "tags": "1girl, 1boy, paycpt, pov, pov hands, watercolor (medium), red hair, short hair, smile, cafe, anime coloring",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe the person's appearance: hair color, hairstyle, skin and build, and their clothing. Mention that the image is drawn in a watercolor style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1boy and the viewer",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "counted 1girl, 1boy instead of 1boy and the viewer",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "viewer's hands missing",
+      "counted 1girl instead of 1boy and the viewer",
+      "hair color not as planned: black hair"
+     ]
+    ]
+   },
+   "g_below_neutral": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view2"
+     ]
+    ],
+    "prompt": "Place the person in a new scene: inside a cafe, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the viewer looks up at the person from below, in exactly the mannequin's pose. Expression: calm neutral expression with a closed mouth. Person 1 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. The viewer's body is not visible: no hands, arms or legs of the viewer in the image. <image1> is the first-person view of the action on a mannequin. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Action notes: She takes the money the viewer holds out. Draw it as a clean, modern anime-style illustration. Exactly one person in the image, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: inside a cafe, a fully rendered, detailed background that fills the whole picture. Keep the person exactly as they are: the same face, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 1boy, paycpt, pov, pov hands, red hair, short hair, smile, cafe",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe the person's appearance: hair color, hairstyle, skin and build, and their clothing. Do not describe the art style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "more than one person",
+      "plain background instead of cafe",
+      "counted 2girls instead of 1boy",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "viewer's hands drawn",
+      "counted 1girl, 1boy instead of 1boy",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "plain background instead of cafe",
+      "counted 1girl instead of 1boy",
+      "hair color not as planned: black hair"
+     ]
+    ]
+   },
+   "g_below_smile": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view2"
+     ]
+    ],
+    "prompt": "Place the person in a new scene: on a city street during the day, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the viewer looks up at the person from below, in exactly the mannequin's pose. Expression: gentle smile. Person 1 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. The viewer's body is not visible: no hands, arms or legs of the viewer in the image. <image1> is the first-person view of the action on a mannequin. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Action notes: She takes the money the viewer holds out. Render the image in a watercolor style. Exactly one person in the image, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: on a city street during the day, a fully rendered, detailed background that fills the whole picture. Keep the person exactly as they are: the same face, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 1boy, paycpt, pov, pov hands, watercolor (medium), red hair, short hair, smile, cafe, anime coloring",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe the person's appearance: hair color, hairstyle, skin and build, and their clothing. Mention that the image is drawn in a watercolor style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "more than one person",
+      "plain background instead of street",
+      "counted 2girls instead of 1girl",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: red hair"
+     ],
+     [
+      "viewer's hands drawn",
+      "counted 1girl, 1boy instead of 1girl"
+     ],
+     [
+      "plain background instead of street",
+      "hair color not as planned: red hair"
+     ]
+    ]
+   }
+  },
+  "plans": {
+   "0": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "room",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "plump",
+       "skin": "dark skin",
+       "hair_color": "pink hair",
+       "hair_style": "high ponytail",
+       "outfit": "hoodie, shorts",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "plump",
+      "skin": "tan skin",
+      "hair_color": "black hair",
+      "hair_style": "ponytail",
+      "outfit": "denim jacket",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "night",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "petite",
+       "skin": "light skin",
+       "hair_color": "blonde hair",
+       "hair_style": "ponytail",
+       "outfit": "blouse, pleated skirt",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "average build",
+      "skin": "light skin",
+      "hair_color": "grey hair",
+      "hair_style": "messy hair",
+      "outfit": "overalls",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "slim",
+       "skin": "light skin",
+       "hair_color": "blue hair",
+       "hair_style": "ponytail",
+       "outfit": "kimono",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "athletic",
+      "skin": "pale skin",
+      "hair_color": "red hair",
+      "hair_style": "medium hair",
+      "outfit": "suit",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "white",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "athletic",
+       "skin": "pale skin",
+       "hair_color": "black hair",
+       "hair_style": "messy hair",
+       "outfit": "hoodie, shorts",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "muscular",
+      "skin": "tan skin",
+      "hair_color": "brown hair",
+      "hair_style": "high ponytail",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "park",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "slim",
+       "skin": "pale skin",
+       "hair_color": "white hair",
+       "hair_style": "messy hair",
+       "outfit": "t-shirt, jeans",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "tall",
+      "skin": "dark skin",
+      "hair_color": "pink hair",
+      "hair_style": "curly hair",
+      "outfit": "kimono",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "color",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "muscular",
+       "skin": "brown skin",
+       "hair_color": "brown hair",
+       "hair_style": "long hair",
+       "outfit": "suit",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "plump",
+      "skin": "dark skin",
+      "hair_color": "blue hair",
+      "hair_style": "swept bangs",
+      "outfit": "leather jacket, jeans",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "blush",
+     "background": "street",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "average build",
+       "skin": "dark skin",
+       "hair_color": "red hair",
+       "hair_style": "high ponytail",
+       "outfit": "t-shirt, jeans",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "slim",
+      "skin": "brown skin",
+      "hair_color": "blonde hair",
+      "hair_style": "long hair",
+      "outfit": "tank top, cargo pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "cafe",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "curvy",
+       "skin": "tan skin",
+       "hair_color": "grey hair",
+       "hair_style": "long hair",
+       "outfit": "suit",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "tall",
+      "skin": "brown skin",
+      "hair_color": "white hair",
+      "hair_style": "wavy hair",
+      "outfit": "turtleneck, pants",
+      "role": "holds out banknotes to her"
+     }
+    }
+   ],
+   "7": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "slim",
+       "skin": "brown skin",
+       "hair_color": "blue hair",
+       "hair_style": "very short hair",
+       "outfit": "leather jacket, jeans",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "plump",
+      "skin": "pale skin",
+      "hair_color": "blonde hair",
+      "hair_style": "buzz cut",
+      "outfit": "kimono",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "night",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "athletic",
+       "skin": "light skin",
+       "hair_color": "red hair",
+       "hair_style": "dreadlocks",
+       "outfit": "turtleneck, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "athletic",
+      "skin": "tan skin",
+      "hair_color": "red hair",
+      "hair_style": "short hair",
+      "outfit": "leather jacket, jeans",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "average build",
+       "skin": "dark skin",
+       "hair_color": "brown hair",
+       "hair_style": "swept bangs",
+       "outfit": "jacket, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "plump",
+      "skin": "brown skin",
+      "hair_color": "grey hair",
+      "hair_style": "medium hair",
+      "outfit": "denim jacket",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "room",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "curvy",
+       "skin": "tan skin",
+       "hair_color": "pink hair",
+       "hair_style": "wavy hair",
+       "outfit": "turtleneck, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "slim",
+      "skin": "dark skin",
+      "hair_color": "black hair",
+      "hair_style": "long hair",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "cafe",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "tall",
+       "skin": "tan skin",
+       "hair_color": "grey hair",
+       "hair_style": "buzz cut",
+       "outfit": "denim jacket",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "tall",
+      "skin": "light skin",
+      "hair_color": "blue hair",
+      "hair_style": "ponytail",
+      "outfit": "turtleneck, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "color",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "petite",
+       "skin": "pale skin",
+       "hair_color": "blonde hair",
+       "hair_style": "swept bangs",
+       "outfit": "overalls",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "muscular",
+      "skin": "brown skin",
+      "hair_color": "white hair",
+      "hair_style": "spiked hair",
+      "outfit": "tank top, cargo pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "street",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "slim",
+       "skin": "brown skin",
+       "hair_color": "black hair",
+       "hair_style": "messy hair",
+       "outfit": "denim jacket",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "tall",
+      "skin": "tan skin",
+      "hair_color": "pink hair",
+      "hair_style": "undercut",
+      "outfit": "overalls",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "blush",
+     "background": "park",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "plump",
+       "skin": "light skin",
+       "hair_color": "white hair",
+       "hair_style": "curly hair",
+       "outfit": "kimono",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "average build",
+      "skin": "dark skin",
+      "hair_color": "brown hair",
+      "hair_style": "mohawk",
+      "outfit": "suit",
+      "role": "holds out banknotes to her"
+     }
+    }
+   ]
+  },
+  "suggest": [
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, indoors",
+   "masterpiece, best quality, score_7, safe, 2boys, muscular, dark skin, short hair, paycpt, pov, pov hands, outdoors, park, tree, day",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, smile, night, city lights",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, watercolor (medium), simple background",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, pov, pov hands, indoors"
+  ]
+ },
+ "pov_two": {
+  "analyze_prompt": "Look at this image and describe only the action or pose the people perform (body positions, where they touch each other), not the people themselves (no face, hair, skin or body type). Answer with JSON only, using these keys: \"description\" (one or two sentences, only what is shared by every person showing it: leave out jewelry or accessories that only one person wears), \"people\" (how many people the action involves: 1, 2 or 3; in a first-person view do not count the viewer), \"roles\" (only when the people do different things: one short phrase per person saying what that person does, in the third person, e.g. \"carries the other on their back\", listed in the order the people stand from left to right in the image; an empty list when they all do the same), \"pov\" (true when the image is a first-person view: the camera is the eyes of someone in the scene, whom the people look at, reach towards or touch, or whose own hands, arms or legs show at the edge of the image; false otherwise), \"viewer\" (only for a first-person view: what the viewer does, in the third person, e.g. \"holds out banknotes to her\"; an empty string when the viewer only watches), \"style\" (one sentence: art style, line work, coloring).",
+  "panel_keys": [
+   "view1",
+   "view2"
+  ],
+  "panels": {
+   "view1": {
+    "refs": [
+     "source1"
+    ],
+    "label": "reference 1, looking up at them",
+    "size": [
+     1152,
+     1536
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, looking up at the people from below. There are exactly two people in the image. Turn both people into plain, featureless, smooth grey mannequins with blank faces, no hair and no clothing, in exactly the same pose and place. Keep the objects the people hold exactly as they are. Replace the background with plain white. The viewer's own body is not in the image. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [],
+     [],
+     []
+    ]
+   },
+   "view2": {
+    "refs": [
+     "source2"
+    ],
+    "label": "reference 2, eye level",
+    "size": [
+     1664,
+     928
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, at eye level. There are exactly two people in the image. Turn both people into plain, featureless, smooth grey mannequins with blank faces, no hair and no clothing, in exactly the same pose and place, and the viewer's own hands, arms or legs at the edge of the frame into grey mannequin hands, arms or legs that stay exactly where they are. Keep the objects the people hold exactly as they are. Replace the background with plain white. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [],
+     [],
+     []
+    ]
+   }
+  },
+  "shots": {
+   "g_front_neutral": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on mannequins",
+      "view2"
+     ]
+    ],
+    "prompt": "Place the people in a hospital corridor, during the day, in bright daylight, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the people face the viewer, in exactly the mannequins' poses. Expression: calm neutral expression with a closed mouth. Person 1 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. Person 2 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on mannequins. <image1> shows the action on grey mannequins. The people perform exactly that action, in exactly the mannequins' places and poses, with the same contact points. Do not copy the mannequins' grey skin, blank faces or bald heads: draw real people with the appearance described above. Draw it as a clean, modern anime-style illustration. Exactly two people in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: in a hospital corridor, during the day, in bright daylight, a fully rendered, detailed background that fills the whole picture. Keep the two people and the viewer's hands exactly as they are: the same faces, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 2boys, tapecpt, pov, pov hands, banknote, red hair, short hair, smile, cafe",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The people are doing \"tapecpt\": call the action only \"tapecpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe each person's appearance: hair color, hairstyle, skin and build, and their clothing. Make clear which person has which appearance. Do not describe the art style. Output only the caption.",
+    "flags": [
+     [
+      "plain background instead of set_day",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1girl, 1boy and the viewer",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair, red hair"
+     ],
+     [
+      "hair color not as planned: black hair"
+     ],
+     [
+      "plain background instead of set_day",
+      "viewer's hands missing",
+      "only one person",
+      "hair color not as planned: black hair, red hair"
+     ]
+    ]
+   },
+   "g_front_smile": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on mannequins",
+      "view2"
+     ]
+    ],
+    "prompt": "Place the people in a hospital corridor, in the evening, in warm golden light, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the people face the viewer, in exactly the mannequins' poses. Expression: gentle smile. Person 1 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. Person 2 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on mannequins. <image1> shows the action on grey mannequins. The people perform exactly that action, in exactly the mannequins' places and poses, with the same contact points. Do not copy the mannequins' grey skin, blank faces or bald heads: draw real people with the appearance described above. Render the image in a watercolor style. Exactly two people in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: in a hospital corridor, in the evening, in warm golden light, a fully rendered, detailed background that fills the whole picture. Keep the two people and the viewer's hands exactly as they are: the same faces, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 2boys, tapecpt, pov, pov hands, watercolor (medium), banknote, red hair, short hair, smile, cafe, anime coloring",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The people are doing \"tapecpt\": call the action only \"tapecpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe each person's appearance: hair color, hairstyle, skin and build, and their clothing. Make clear which person has which appearance. Mention that the image is drawn in a watercolor style. Output only the caption.",
+    "flags": [
+     [
+      "plain background instead of set_evening",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1girl, 1boy and the viewer",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair, red hair"
+     ],
+     [
+      "hair color not as planned: black hair"
+     ],
+     [
+      "plain background instead of set_evening",
+      "viewer's hands missing",
+      "only one person",
+      "hair color not as planned: black hair, red hair"
+     ]
+    ]
+   },
+   "g_below_neutral": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on mannequins",
+      "view1"
+     ]
+    ],
+    "prompt": "Place the people in a hospital corridor, in warm, soft lighting, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the viewer looks up at the people from below, in exactly the mannequins' poses. Expression: calm neutral expression with a closed mouth. Person 1 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. Person 2 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. The viewer's body is not visible: no hands, arms or legs of the viewer in the image. <image1> is the first-person view of the action on mannequins. <image1> shows the action on grey mannequins. The people perform exactly that action, in exactly the mannequins' places and poses, with the same contact points. Do not copy the mannequins' grey skin, blank faces or bald heads: draw real people with the appearance described above. Draw it as a clean, modern anime-style illustration. Exactly two people in the image, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1152,
+     1536
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: in a hospital corridor, in warm, soft lighting, a fully rendered, detailed background that fills the whole picture. Keep the two people exactly as they are: the same faces, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 2boys, tapecpt, pov, pov hands, banknote, red hair, short hair, smile, cafe",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The people are doing \"tapecpt\": call the action only \"tapecpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe each person's appearance: hair color, hairstyle, skin and build, and their clothing. Make clear which person has which appearance. Do not describe the art style. Output only the caption.",
+    "flags": [
+     [
+      "plain background instead of set_warm",
+      "counted 2girls instead of 1girl, 1boy",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair, red hair"
+     ],
+     [
+      "viewer's hands drawn",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "plain background instead of set_warm",
+      "only one person",
+      "hair color not as planned: black hair, red hair"
+     ]
+    ]
+   },
+   "g_below_smile": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on mannequins",
+      "view1"
+     ]
+    ],
+    "prompt": "Place the people in a hospital corridor, in dim, moody lighting, a fully rendered, detailed background (not a plain or white background). A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the viewer looks up at the people from below, in exactly the mannequins' poses. Expression: gentle smile. Person 1 is a young adult woman (dark skin, red hair, short hair), wearing hoodie, shorts. Person 2 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. The viewer's body is not visible: no hands, arms or legs of the viewer in the image. <image1> is the first-person view of the action on mannequins. <image1> shows the action on grey mannequins. The people perform exactly that action, in exactly the mannequins' places and poses, with the same contact points. Do not copy the mannequins' grey skin, blank faces or bald heads: draw real people with the appearance described above. Render the image in a watercolor style. Exactly two people in the image, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1152,
+     1536
+    ],
+    "background_fix": "Replace the plain background of <image1> with a new scene: in a hospital corridor, in dim, moody lighting, a fully rendered, detailed background that fills the whole picture. Keep the two people exactly as they are: the same faces, hair, skin, clothing, pose, positions and art style. No text, no watermark.",
+    "tags": "1girl, 2boys, tapecpt, pov, pov hands, watercolor (medium), banknote, red hair, short hair, smile, cafe, anime coloring",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The people are doing \"tapecpt\": call the action only \"tapecpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe each person's appearance: hair color, hairstyle, skin and build, and their clothing. Make clear which person has which appearance. Mention that the image is drawn in a watercolor style. Output only the caption.",
+    "flags": [
+     [
+      "plain background instead of set_dim",
+      "counted 2girls instead of 1girl, 1boy",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair, red hair"
+     ],
+     [
+      "viewer's hands drawn",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "plain background instead of set_dim",
+      "only one person",
+      "hair color not as planned: black hair, red hair"
+     ]
+    ]
+   }
+  },
+  "plans": {
+   "0": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "set_evening",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "average build",
+       "skin": "dark skin",
+       "hair_color": "white hair",
+       "hair_style": "curly hair",
+       "outfit": "suit",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "petite",
+       "skin": "pale skin",
+       "hair_color": "white hair",
+       "hair_style": "long hair",
+       "outfit": "hoodie, shorts",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "tall",
+      "skin": "brown skin",
+      "hair_color": "black hair",
+      "hair_style": "twin braids",
+      "outfit": "turtleneck, pants",
+      "role": ""
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "set_dim",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "athletic",
+       "skin": "dark skin",
+       "hair_color": "grey hair",
+       "hair_style": "twintails",
+       "outfit": "blouse, pleated skirt",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "curvy",
+       "skin": "pale skin",
+       "hair_color": "blonde hair",
+       "hair_style": "high ponytail",
+       "outfit": "sweater, skirt",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "plump",
+      "skin": "tan skin",
+      "hair_color": "red hair",
+      "hair_style": "single braid",
+      "outfit": "overalls",
+      "role": ""
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "smile",
+     "background": "set_day",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "slim",
+       "skin": "tan skin",
+       "hair_color": "red hair",
+       "hair_style": "very short hair",
+       "outfit": "jacket, pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "petite",
+       "skin": "dark skin",
+       "hair_color": "blonde hair",
+       "hair_style": "bob cut",
+       "outfit": "overalls",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "muscular",
+      "skin": "light skin",
+      "hair_color": "brown hair",
+      "hair_style": "dreadlocks",
+      "outfit": "denim jacket",
+      "role": ""
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "set_day",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "curvy",
+       "skin": "tan skin",
+       "hair_color": "black hair",
+       "hair_style": "twin braids",
+       "outfit": "jacket, pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "tall",
+       "skin": "light skin",
+       "hair_color": "blue hair",
+       "hair_style": "single braid",
+       "outfit": "sundress",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "slim",
+      "skin": "dark skin",
+      "hair_color": "blue hair",
+      "hair_style": "undercut",
+      "outfit": "overalls",
+      "role": ""
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "set_warm",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "average build",
+       "skin": "brown skin",
+       "hair_color": "red hair",
+       "hair_style": "swept bangs",
+       "outfit": "suit",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "athletic",
+       "skin": "brown skin",
+       "hair_color": "brown hair",
+       "hair_style": "blunt bangs",
+       "outfit": "t-shirt, jeans",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "petite",
+      "skin": "pale skin",
+      "hair_color": "blonde hair",
+      "hair_style": "short hair",
+      "outfit": "kimono",
+      "role": ""
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "set_evening",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "slim",
+       "skin": "light skin",
+       "hair_color": "pink hair",
+       "hair_style": "dreadlocks",
+       "outfit": "tank top, cargo pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "average build",
+       "skin": "brown skin",
+       "hair_color": "black hair",
+       "hair_style": "ponytail",
+       "outfit": "turtleneck, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "tall",
+      "skin": "dark skin",
+      "hair_color": "grey hair",
+      "hair_style": "buzz cut",
+      "outfit": "turtleneck, pants",
+      "role": ""
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "blush",
+     "background": "set_night",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "plump",
+       "skin": "light skin",
+       "hair_color": "pink hair",
+       "hair_style": "dreadlocks",
+       "outfit": "tank top, cargo pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "plump",
+       "skin": "tan skin",
+       "hair_color": "grey hair",
+       "hair_style": "short hair",
+       "outfit": "cardigan, long skirt",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "curvy",
+      "skin": "brown skin",
+      "hair_color": "white hair",
+      "hair_style": "blunt bangs",
+      "outfit": "denim jacket",
+      "role": ""
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "set_night",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "muscular",
+       "skin": "light skin",
+       "hair_color": "brown hair",
+       "hair_style": "swept bangs",
+       "outfit": "leather jacket, jeans",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "slim",
+       "skin": "pale skin",
+       "hair_color": "blue hair",
+       "hair_style": "medium hair",
+       "outfit": "kimono",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "plump",
+      "skin": "pale skin",
+      "hair_color": "pink hair",
+      "hair_style": "very short hair",
+      "outfit": "kimono",
+      "role": ""
+     }
+    }
+   ],
+   "7": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "set_day",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "muscular",
+       "skin": "tan skin",
+       "hair_color": "white hair",
+       "hair_style": "ponytail",
+       "outfit": "leather jacket, jeans",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "petite",
+       "skin": "dark skin",
+       "hair_color": "white hair",
+       "hair_style": "high ponytail",
+       "outfit": "tank top, cargo pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "tall",
+      "skin": "light skin",
+      "hair_color": "blonde hair",
+      "hair_style": "wavy hair",
+      "outfit": "turtleneck, pants",
+      "role": ""
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "set_dim",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "slim",
+       "skin": "brown skin",
+       "hair_color": "black hair",
+       "hair_style": "high ponytail",
+       "outfit": "turtleneck, pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "slim",
+       "skin": "brown skin",
+       "hair_color": "red hair",
+       "hair_style": "single braid",
+       "outfit": "kimono",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "young adult",
+      "body": "average build",
+      "skin": "pale skin",
+      "hair_color": "brown hair",
+      "hair_style": "messy hair",
+      "outfit": "overalls",
+      "role": ""
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "below",
+     "pose": "action",
+     "expression": "smile",
+     "background": "set_day",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "average build",
+       "skin": "dark skin",
+       "hair_color": "blue hair",
+       "hair_style": "wavy hair",
+       "outfit": "denim jacket",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "petite",
+       "skin": "brown skin",
+       "hair_color": "brown hair",
+       "hair_style": "blunt bangs",
+       "outfit": "jacket, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "athletic",
+      "skin": "dark skin",
+      "hair_color": "pink hair",
+      "hair_style": "curly hair",
+      "outfit": "sweater, skirt",
+      "role": ""
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "set_evening",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "slim",
+       "skin": "light skin",
+       "hair_color": "pink hair",
+       "hair_style": "short hair",
+       "outfit": "t-shirt, jeans",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "tall",
+       "skin": "pale skin",
+       "hair_color": "blonde hair",
+       "hair_style": "long hair",
+       "outfit": "cardigan, long skirt",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "plump",
+      "skin": "brown skin",
+      "hair_color": "black hair",
+      "hair_style": "high ponytail",
+      "outfit": "kimono",
+      "role": ""
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "set_night",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "athletic",
+       "skin": "pale skin",
+       "hair_color": "grey hair",
+       "hair_style": "twintails",
+       "outfit": "overalls",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "plump",
+       "skin": "dark skin",
+       "hair_color": "grey hair",
+       "hair_style": "dreadlocks",
+       "outfit": "turtleneck, pants",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "average build",
+      "skin": "tan skin",
+      "hair_color": "blue hair",
+      "hair_style": "swept bangs",
+      "outfit": "suit",
+      "role": ""
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "set_evening",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "curvy",
+       "skin": "pale skin",
+       "hair_color": "red hair",
+       "hair_style": "swept bangs",
+       "outfit": "sweater, skirt",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "plump",
+       "skin": "light skin",
+       "hair_color": "pink hair",
+       "hair_style": "ponytail",
+       "outfit": "suit",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "muscular",
+      "skin": "pale skin",
+      "hair_color": "red hair",
+      "hair_style": "curly hair",
+      "outfit": "t-shirt, jeans",
+      "role": ""
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "set_night",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "athletic",
+       "skin": "light skin",
+       "hair_color": "blue hair",
+       "hair_style": "messy hair",
+       "outfit": "jacket, pants",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "average build",
+       "skin": "tan skin",
+       "hair_color": "black hair",
+       "hair_style": "bob cut",
+       "outfit": "sundress",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "plump",
+      "skin": "dark skin",
+      "hair_color": "white hair",
+      "hair_style": "messy hair",
+      "outfit": "tank top, cargo pants",
+      "role": ""
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "blush",
+     "background": "set_warm",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "tall",
+       "skin": "tan skin",
+       "hair_color": "brown hair",
+       "hair_style": "twin braids",
+       "outfit": "hoodie, shorts",
+       "role": "holds the tape out towards the viewer"
+      },
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "curvy",
+       "skin": "brown skin",
+       "hair_color": "blonde hair",
+       "hair_style": "medium hair",
+       "outfit": "blouse, pleated skirt",
+       "role": ""
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "slim",
+      "skin": "brown skin",
+      "hair_color": "grey hair",
+      "hair_style": "wavy hair",
+      "outfit": "hoodie, shorts",
+      "role": ""
+     }
+    }
+   ]
+  },
+  "suggest": [
+   "masterpiece, best quality, score_7, safe, 3girls, tapecpt, pov, pov hands, indoors",
+   "masterpiece, best quality, score_7, safe, 3girls, muscular, dark skin, short hair, tapecpt, pov, pov hands, outdoors, park, tree, day",
+   "masterpiece, best quality, score_7, safe, 3girls, tapecpt, pov, pov hands, smile, night, city lights",
+   "masterpiece, best quality, score_7, safe, 3girls, tapecpt, pov, pov hands, watercolor (medium), simple background",
+   "masterpiece, best quality, score_7, safe, 3girls, pov, pov hands, indoors"
+  ]
+ },
+ "pov_character": {
+  "analyze_prompt": "Look at this image and describe only the action or pose the people perform (body positions, where they touch each other), not the people themselves (no face, hair, skin or body type). Answer with JSON only, using these keys: \"description\" (one or two sentences, only what is shared by every person showing it: leave out jewelry or accessories that only one person wears), \"people\" (how many people the action involves: 1, 2 or 3; in a first-person view do not count the viewer), \"roles\" (only when the people do different things: one short phrase per person saying what that person does, in the third person, e.g. \"carries the other on their back\", listed in the order the people stand from left to right in the image; an empty list when they all do the same), \"pov\" (true when the image is a first-person view: the camera is the eyes of someone in the scene, whom the people look at, reach towards or touch, or whose own hands, arms or legs show at the edge of the image; false otherwise), \"viewer\" (only for a first-person view: what the viewer does, in the third person, e.g. \"holds out banknotes to her\"; an empty string when the viewer only watches), \"style\" (one sentence: art style, line work, coloring).",
+  "panel_keys": [
+   "view1",
+   "view2"
+  ],
+  "panels": {
+   "view1": {
+    "refs": [
+     "source1"
+    ],
+    "label": "reference 1, eye level",
+    "size": [
+     1152,
+     1536
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, at eye level. There is exactly one person in the image. Turn the person into a plain, featureless, smooth grey mannequin with a blank face, no hair and no clothing, in exactly the same pose and place, and the viewer's own hands, arms or legs at the edge of the frame into grey mannequin hands, arms or legs that stay exactly where they are. Keep the objects the person holds exactly as they are. Replace the background with plain white. Key elements: banknote. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote"
+     ],
+     [],
+     []
+    ]
+   },
+   "view2": {
+    "refs": [
+     "source2"
+    ],
+    "label": "reference 2, eye level",
+    "size": [
+     1664,
+     928
+    ],
+    "prompt": "Redraw <image1> exactly as it is: the same camera position, angle, lens, framing and crop, the same composition. It is a first-person point of view: the camera is the viewer's eyes, at eye level. There is exactly one person in the image. Turn the person into a plain, featureless, smooth grey mannequin with a blank face, no hair and no clothing, in exactly the same pose and place, and the viewer's own hands, arms or legs at the edge of the frame into grey mannequin hands, arms or legs that stay exactly where they are. Keep the objects the person holds exactly as they are. Replace the background with plain white. Key elements: banknote. Details: the banknotes are fanned out No text, no watermark.",
+    "override": "Use {concept} and {front}, keep {x} and {}.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote"
+     ],
+     [],
+     []
+    ]
+   }
+  },
+  "shots": {
+   "g_front_neutral": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view2"
+     ],
+     [
+      "person1",
+      "a full-body front view of the character who is person 1",
+      "front"
+     ]
+    ],
+    "prompt": "Place the person on a plain white background. A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the person faces the viewer, in exactly the mannequin's pose. Expression: calm neutral expression with a closed mouth. Person 1 is the character in <image2> and takes the money. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on a mannequin. <image2> is a full-body front view of the character who is person 1. Draw each person exactly as in their image: face, hair, skin, body and clothes. Take nothing else from those images: not their pose, camera angle or plain background. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Draw it as a clean, modern anime-style illustration. Exactly one person in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": null,
+    "tags": "1girl, 1boy, paycpt, rikachr, pov, pov hands, red hair, short hair, smile, cafe",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves beyond saying who does what. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Say who does what: one person takes the money. The person who takes the money is \"rikachr\": call her only \"rikachr\" and do not describe her appearance. Do not describe the art style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1girl and the viewer",
+      "mannequin traits: bald, grey skin",
+      "rika off-model: missing red eyes, long hair, black hair"
+     ],
+     [
+      "rika off-model: missing red eyes, long hair, black hair"
+     ],
+     [
+      "viewer's hands missing",
+      "rika off-model: missing red eyes, long hair, black hair"
+     ]
+    ]
+   },
+   "g_front_smile": {
+    "refs": [
+     [
+      "concept",
+      "the first-person view of the action on a mannequin",
+      "view2"
+     ]
+    ],
+    "prompt": "Place the person on a plain pastel-colored background. A new single illustration from a first-person point of view: the camera is the viewer's eyes, with exactly the camera position, angle, framing and crop of <image1>. Exactly as in <image1>, the person faces the viewer, in exactly the mannequin's pose. Expression: gentle smile. Person 1 is an adult man (muscular, black hair, buzz cut), wearing t-shirt, jeans. The viewer is a man with light skin, wearing suit: only their hands and forearms show, exactly where the viewer's grey mannequin hands are at the edge of <image1>, and nothing else of the viewer's body (no legs, knees or lap); the viewer holds out banknotes to her. <image1> is the first-person view of the action on a mannequin. <image1> shows the action on a grey mannequin. The person performs exactly that action, in exactly the mannequin's place and pose, with the same contact points. Do not copy the mannequin's grey skin, blank face or bald head: draw a real person with the appearance described above. Render the image in a watercolor style. Exactly one person in the image, plus the viewer's hands, no text, no watermark, no border.",
+    "reframe": null,
+    "size": [
+     1664,
+     928
+    ],
+    "background_fix": null,
+    "tags": "1girl, 1boy, paycpt, pov, pov hands, watercolor (medium), red hair, short hair, smile, cafe, anime coloring",
+    "nl": "Write one to three sentences describing this image as a caption for training an image generation model. Describe the camera framing and angle, the facial expressions and the setting. The person is doing \"paycpt\": call the action only \"paycpt\" and do not describe the body positions it involves. The image is seen through the viewer's eyes: the viewer is not a person in the scene. If the viewer's hands show, say what they do and whose they are (for example a man's hands in black sleeves). Describe the person's appearance: hair color, hairstyle, skin and build, and their clothing. Mention that the image is drawn in a watercolor style. Output only the caption.",
+    "flags": [
+     [
+      "concept not rendered: missing banknote",
+      "not a POV image",
+      "viewer's hands missing",
+      "counted 2girls instead of 1boy and the viewer",
+      "mannequin traits: bald, grey skin",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "counted 1girl, 1boy instead of 1boy and the viewer",
+      "hair color not as planned: black hair"
+     ],
+     [
+      "viewer's hands missing",
+      "counted 1girl instead of 1boy and the viewer",
+      "hair color not as planned: black hair"
+     ]
+    ]
+   }
+  },
+  "plans": {
+   "0": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "room",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "slim",
+       "skin": "pale skin",
+       "hair_color": "grey hair",
+       "hair_style": "single braid",
+       "outfit": "cardigan, long skirt",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "athletic",
+      "skin": "dark skin",
+      "hair_color": "white hair",
+      "hair_style": "mohawk",
+      "outfit": "turtleneck, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "night",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "slim",
+      "skin": "light skin",
+      "hair_color": "blue hair",
+      "hair_style": "high ponytail",
+      "outfit": "denim jacket",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "young adult",
+       "body": "muscular",
+       "skin": "light skin",
+       "hair_color": "white hair",
+       "hair_style": "short hair",
+       "outfit": "t-shirt, jeans",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "petite",
+      "skin": "pale skin",
+      "hair_color": "blonde hair",
+      "hair_style": "long hair",
+      "outfit": "tank top, cargo pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "white",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "middle-aged",
+       "body": "curvy",
+       "skin": "brown skin",
+       "hair_color": "red hair",
+       "hair_style": "twin braids",
+       "outfit": "blouse, pleated skirt",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "plump",
+      "skin": "tan skin",
+      "hair_color": "brown hair",
+      "hair_style": "short hair",
+      "outfit": "denim jacket",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "park",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "slim",
+       "skin": "dark skin",
+       "hair_color": "blonde hair",
+       "hair_style": "medium hair",
+       "outfit": "kimono",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "young adult",
+      "body": "curvy",
+      "skin": "pale skin",
+      "hair_color": "grey hair",
+      "hair_style": "messy hair",
+      "outfit": "leather jacket, jeans",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "color",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "average build",
+      "skin": "brown skin",
+      "hair_color": "pink hair",
+      "hair_style": "ponytail",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "blush",
+     "background": "street",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "tall",
+      "skin": "brown skin",
+      "hair_color": "black hair",
+      "hair_style": "medium hair",
+      "outfit": "leather jacket, jeans",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "cafe",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "average build",
+      "skin": "dark skin",
+      "hair_color": "red hair",
+      "hair_style": "spiked hair",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    }
+   ],
+   "7": [
+    {
+     "id": "s001",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "adult",
+       "body": "average build",
+       "skin": "brown skin",
+       "hair_color": "brown hair",
+       "hair_style": "ponytail",
+       "outfit": "overalls",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "adult",
+      "body": "slim",
+      "skin": "pale skin",
+      "hair_color": "black hair",
+      "hair_style": "twintails",
+      "outfit": "tank top, cargo pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s002",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "surprised",
+     "background": "night",
+     "style": "watercolor (medium)",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "young adult",
+      "body": "tall",
+      "skin": "light skin",
+      "hair_color": "blue hair",
+      "hair_style": "twin braids",
+      "outfit": "suit",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s003",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "smile",
+     "background": "white",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "middle-aged",
+      "body": "tall",
+      "skin": "tan skin",
+      "hair_color": "white hair",
+      "hair_style": "long hair",
+      "outfit": "denim jacket",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s004",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "neutral",
+     "background": "room",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "adult",
+       "body": "tall",
+       "skin": "light skin",
+       "hair_color": "black hair",
+       "hair_style": "wavy hair",
+       "outfit": "kimono",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "average build",
+      "skin": "brown skin",
+      "hair_color": "grey hair",
+      "hair_style": "bob cut",
+      "outfit": "hoodie, shorts",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s005",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "laughing",
+     "background": "cafe",
+     "style": "sketch",
+     "cast": [
+      {
+       "gender": "1boy",
+       "age": "middle-aged",
+       "body": "athletic",
+       "skin": "tan skin",
+       "hair_color": "blue hair",
+       "hair_style": "messy hair",
+       "outfit": "overalls",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "adult",
+      "body": "athletic",
+      "skin": "light skin",
+      "hair_color": "red hair",
+      "hair_style": "medium hair",
+      "outfit": "leather jacket, jeans",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s006",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "angry",
+     "background": "color",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "young adult",
+       "body": "slim",
+       "skin": "dark skin",
+       "hair_color": "pink hair",
+       "hair_style": "high ponytail",
+       "outfit": "turtleneck, pants",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1girl",
+      "age": "middle-aged",
+      "body": "athletic",
+      "skin": "dark skin",
+      "hair_color": "blonde hair",
+      "hair_style": "single braid",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s007",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "sad",
+     "background": "street",
+     "style": null,
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "slim",
+      "skin": "pale skin",
+      "hair_color": "brown hair",
+      "hair_style": "high ponytail",
+      "outfit": "turtleneck, pants",
+      "role": "holds out banknotes to her"
+     }
+    },
+    {
+     "id": "s008",
+     "framing": "full_body",
+     "angle": "front",
+     "pose": "action",
+     "expression": "blush",
+     "background": "park",
+     "style": "flat color",
+     "cast": [
+      {
+       "gender": "1girl",
+       "age": "",
+       "body": "",
+       "skin": "",
+       "hair_color": "",
+       "hair_style": "",
+       "outfit": "",
+       "role": "takes the money"
+      }
+     ],
+     "viewer": {
+      "gender": "1boy",
+      "age": "young adult",
+      "body": "average build",
+      "skin": "dark skin",
+      "hair_color": "pink hair",
+      "hair_style": "ponytail",
+      "outfit": "jacket, pants",
+      "role": "holds out banknotes to her"
+     }
+    }
+   ]
+  },
+  "suggest": [
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, indoors",
+   "masterpiece, best quality, score_7, safe, 2boys, muscular, dark skin, short hair, paycpt, pov, pov hands, outdoors, park, tree, day",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, smile, night, city lights",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, pov, pov hands, watercolor (medium), simple background",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, pov, pov hands, indoors",
+   "masterpiece, best quality, score_7, safe, 1girl, 1boy, paycpt, rikachr, pov, pov hands, indoors",
+   "masterpiece, best quality, score_7, safe, 1girl, solo, rikachr, standing, waving, outdoors, park, day"
+  ]
+ }
+}

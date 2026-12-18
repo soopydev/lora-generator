@@ -1,0 +1,12 @@
+{% from "_lora_thumb.html" import lora_thumb %}<div id="lora-hits">
+{% if error %}<p class="mismatch">{{ error }}</p>{% endif %}
+{% for e in hits %}
+  <form method="post" action="/designer/{{ d.name }}/loras" hx-post="/designer/{{ d.name }}/loras" hx-target="#workspace" hx-select="#workspace" hx-swap="outerHTML settle:0ms" class="lora-hit">
+    <input type="hidden" name="id" value="{{ e.id }}">
+    {{ lora_thumb(e) }}
+    <div class="lora-hit-text"><b title="{{ e.file }}">{{ e.title }}</b>
+      <span class="small muted">{{ families[e.family] }}{% if e.type %} · {{ e.type }}{% endif %}{% if e.summary %} · {{ e.summary }}{% endif %}</span></div>
+    {% if d.lora(e.file) %}<span class="pill sm ok">in use</span>{% else %}<button class="sm">add</button>{% endif %}
+  </form>
+{% else %}{% if q and not error %}<p class="faint small">No LoRA fits “{{ q }}”.</p>{% endif %}{% endfor %}
+</div>

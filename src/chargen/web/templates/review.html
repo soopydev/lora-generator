@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import candidate with context %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Review<span class="count">{{ approved }} approved</span></h1>
+    <p class="sub">Point at a shot, then press <kbd>1</kbd> <kbd>2</kbd> … to pick, <kbd>r</kbd> to regenerate, <kbd>x</kbd> to reject. Click an image to judge it full size.{% if p.source == "lora" %} The warnings are the tagger's hints: it does not judge anatomy, so look at hands and faces yourself.{% endif %}</p>
+  </div>
+</div>
+<div class="layout">
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/review" hx-select="#live" hx-swap="outerHTML"
+     hx-trigger="every 3s [!document.activeElement.matches('textarea, input')]"{% endif %}>
+{% if asking %}<div class="callout busy"><span class="spinner" style="width: 14px; height: 14px; border-width: 2px"></span>The AI takes a second look at flagged images once the renders are done.</div>
+{% elif unasked and not busy %}<form method="post" action="/p/{{ p.name }}/review/opinions" class="callout"><span>The tagger is unsure here.</span><button class="sm">Ask the AI about {{ unasked }} flagged image{{ "s" if unasked != 1 }}</button></form>{% endif %}
+<div class="rows">
+{% for s in p.shots if not s.imported %}
+{% set desc = s.framing ~ " · " ~ s.angle ~ " · " ~ s.pose ~ " · " ~ s.expression ~ " · " ~ s.background %}
+<section class="card row{% if s.rejected %} rejected{% endif %}" data-shot="{{ s.id }}">
+  <div class="row-head">
+    <span class="id">{{ s.id }}</span>
+    <div class="chips">
+      {% for axis in shot_axes(p) %}<span class="chip">{{ s[axis] }}</span>{% endfor %}
+      {% if s.outfit %}<span class="chip">outfit: {{ s.outfit }}</span>{% endif %}
+      {% if s.style %}<span class="chip">style: {{ s.style }}</span>{% endif %}
+      {% if s.panel %}<span class="chip">sheet</span>{% endif %}
+      {% if s.checkpoint %}<span class="chip" title="new images of this shot are drawn on this checkpoint">{{ s.checkpoint.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0] }}</span>{% endif %}
+      {% for person in s.cast %}<span class="chip person">{{ person.character or person.describe() }}</span>{% endfor %}
+      {% if s.viewer %}<span class="chip person" title="drawn only as hands and sleeves">viewer: {{ viewer_phrase(s.viewer) }}</span>{% endif %}
+    </div>
+    {% set unfit = fit_notes(p, s) %}{% if unfit %}<span class="pill warn sm" title="the plan settings say never: keep it or reject it">does not suit this LoRA: {{ unfit | join(", ") }}</span>{% endif %}
+    {% if s.rejected %}<span class="pill bad sm">rejected</span>{% elif s.approved_path() %}<span class="pill ok sm">picked</span>{% endif %}
+  </div>
+  <div class="cands">
+    {% for c in s.candidates %}
+      {{ candidate(p, c, s.approved == c.id, s.id ~ " candidate " ~ loop.index, s.id ~ ": " ~ desc ~ " (candidate " ~ loop.index ~ ")",
+                   "/p/" ~ p.name ~ "/review/" ~ s.id ~ "/pick/" ~ c.id, "picked" if s.approved == c.id else "pick",
+                   key=loop.index, warnings=mismatches(p, s, c) + earlier_people(p, s, c),
+                   opinions=opinion_notes(c), add_tag="/p/" ~ p.name ~ "/review/" ~ s.id ~ "/add-tag/" ~ c.id) }}
+    {% endfor %}
+  </div>
+  {% if not s.panel and is_interaction(p) %}
+  <ul class="people">
+    {% for x in cast_people(p, s, portrait_files(p)) %}
+    <li>
+      {% if x.person.is_character() %}<a class="chip" href="/p/{{ x.person.character }}">{{ x.person.character }}</a>
+      {% elif x.redraw %}{% if x.portrait %}<img src="/files/{{ p.name }}/{{ x.portrait }}" alt="portrait of person {{ x.n }}" loading="lazy">{% endif %}
+      <form method="post" action="/p/{{ p.name }}/review/{{ s.id }}/person/{{ x.n }}/redraw" class="inline"><button class="ghost sm" title="a new portrait of person {{ x.n }}, then regenerate {{ s.id }}">new person {{ x.n }}</button></form>{% endif %}
+      <span class="faint small">{{ x.n }}{% if x.person.role %} · {{ x.person.role }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="row-foot">
+    {% if not s.panel %}
+    <div id="forms-{{ s.id }}" hx-preserve="true" class="inline">{# keeps a typed prompt override / chosen file across the poll #}
+      <form method="post" action="/p/{{ p.name }}/review/{{ s.id }}/regenerate" class="inline">
+        <button data-key="r">regenerate <kbd>r</kbd></button>
+        <details class="adjust"{% if s.prompt_override %} open{% endif %}><summary>prompt override</summary>
+          <div class="adjust-body"><textarea name="prompt_override" rows="3" class="mono">{{ s.prompt_override or "" }}</textarea>
+          {% set legend = ref_legend(p, s) %}{% if legend %}<p class="faint small legend">{% for tag, what in legend %}{{ tag }} {{ what }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}</div></details>
+      </form>
+      <form method="post" action="/p/{{ p.name }}/review/{{ s.id }}/upload" enctype="multipart/form-data" class="inline">
+        <input type="file" name="image" accept="image/*" required><button>upload</button>
+      </form>
+    </div>
+    {% endif %}
+    <span class="spacer"></span>
+    <a class="button ghost" href="/p/{{ p.name }}/corrections?shot={{ s.id }}" title="what the tagger read here, and how to correct it">tags</a>
+    <form method="post" action="/p/{{ p.name }}/review/{{ s.id }}/reject" class="inline"><button data-key="x" class="{{ 'ghost' if s.rejected else 'ghost danger' }}">{{ "unreject" if s.rejected else "reject" }} <kbd>x</kbd></button></form>
+  </div>
+</section>
+{% endfor %}
+</div>
+</div>
+<aside class="card sticky coverage" id="coverage" data-keep-scroll>
+  <h2 class="card-title" style="margin: 0">Coverage <span class="faint">approved / planned</span></h2>
+  {% for w in warns %}<div class="callout warn small" style="margin: 0">{{ w }}</div>{% endfor %}
+  {% for axis, rows in cov.items() %}
+  <div class="cov-axis">
+    <h3>{{ axis }}</h3>
+    {% for r in rows %}
+    <div class="cov-row{% if r.thin %} thin{% endif %}">
+      <span class="v" title="{{ r.value }}">{{ r.value }}</span>
+      <span class="cov-bar"><i style="width: {{ [100, (100 * r.approved / r.planned) | round | int] | min if r.planned else 0 }}%"></i></span>
+      <span class="n">{{ r.approved }}/{{ r.planned }}</span>
+      {% if axis.startswith("viewer.") %}{# the viewer is dealt with every POV shot: no fill-in for it #}
+      {% elif not axis.startswith("cast.") or r.value in pool_values(p.options.subject_pool, axis[5:]) %}{# a trait taken out of the pool can no longer be drawn #}
+      <form method="post" action="/p/{{ p.name }}/review/fill"><input type="hidden" name="axis" value="{{ axis }}"><input type="hidden" name="value" value="{{ r.value }}"><button class="ghost" title="add a shot with {{ axis }} = {{ r.value }}">+1</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <form method="post" action="/p/{{ p.name }}/review/done"><button class="primary" style="width: 100%">Caption approved images &rarr;</button></form>
+</aside>
+</div>
+{% endblock %}

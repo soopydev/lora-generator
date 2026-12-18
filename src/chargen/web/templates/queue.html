@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Queue · chargen{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Queue</h1>
+    <p class="sub">Jobs run one at a time. Cancelling a queued job marks its image "cancelled" (generate it again any time); Stop ends the running job in ComfyUI.</p>
+  </div>
+</div>
+<div id="queue-list" hx-get="/queue/list" hx-trigger="every 3s" hx-swap="innerHTML">
+{% include "_queue_list.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Scenes{% if scenes %}<span class="count">{{ scenes | length }}</span>{% endif %}</h1>
+    <p class="sub">Two or three trained characters (each with an optional outfit or action LoRA) in one image: every LoRA is applied only inside its person's box. Uses the epoch chosen on each project's Test page; MOSS-Image LoRAs only.</p>
+  </div>
+</div>
+{% if not ready %}<div class="callout warn">No project has a MOSS-Image LoRA ready yet: train one on MOSS-Image, then press "use this epoch" on its Test page.</div>{% endif %}
+<div class="project-grid">
+  <form method="post" action="/scenes" class="card project-card new">
+    <h2>New scene</h2>
+    <label class="field"><span class="label">Layout</span>
+      <select name="preset">{% for key, pr in presets.items() %}<option value="{{ key }}"{{ " selected" if key == "table" }}>{{ pr.label }} ({{ pr.people }})</option>{% endfor %}</select></label>
+    <label class="field"><span class="label">Name <span class="hint">letters, digits, _ and -</span></span>
+      <input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" placeholder="e.g. cafe" autocomplete="off"></label>
+    <button class="primary">Create</button>
+  </form>
+  {% for sc in scenes %}
+  {% if sc.label == "unreadable" %}
+  <div class="card project-card unreadable">
+    <div class="project-thumb unreadable-thumb"><p class="faint small">the scene file could not be read</p>
+      <form method="post" action="/scenes/{{ sc.name }}/delete" class="stack-sm"><input type="hidden" name="confirm" value="{{ sc.name }}"><button class="danger sm" onclick="return confirm('Delete the scene {{ sc.name }}?')">Delete</button></form></div>
+    <div class="project-meta"><span class="name" title="{{ sc.name }}">{{ sc.name }}</span><span class="pill bad">unreadable</span></div>
+  </div>
+  {% else %}
+  <a class="card project-card" href="/scenes/{{ sc.name }}">
+    <div class="project-thumb scene-thumb">
+      {% if sc.image %}<img src="/scene-files/{{ sc.name }}/{{ sc.image }}" loading="lazy" alt="">{% endif %}
+    </div>
+    <div class="project-meta"><span class="name" title="{{ sc.name }}">{{ sc.name }}</span><span class="pill" title="{{ sc.label }}">{{ sc.people }} people</span></div>
+  </a>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

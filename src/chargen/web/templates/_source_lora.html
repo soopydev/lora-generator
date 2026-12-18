@@ -1,0 +1,20 @@
+{# What the old LoRA's file says, and its own words for the prompts (design 2026-12-13). #}
+{% macro source_fields(lora) %}
+  <section class="card">
+    <h2 class="card-title">The old LoRA</h2>
+    <div class="fields-2">
+      <label class="field"><span class="label">Its trigger <span class="hint">prompts the old LoRA; never in the captions</span></span>
+        <input name="old_trigger" value="{{ lora.trigger }}" class="mono" autocomplete="off"></label>
+      <label class="field"><span class="label">Always in its prompt <span class="hint">and kept in the captions, e.g. pov</span></span>
+        <input name="extra_tags" value="{{ lora.extra | join(', ') }}" class="mono" autocomplete="off"></label>
+    </div>
+  </section>
+{% endmacro %}
+{% macro source_aside(lora) %}
+  <h2 class="card-title">Source LoRA</h2>
+  <p class="small" style="overflow-wrap: anywhere">{{ lora.file }}</p>
+  {% if lora.tags %}
+  <p class="faint small" style="margin: 10px 0 6px">Its most frequent training tags, with how often each occurred:</p>
+  <div class="chips">{% for t, n in (lora.tags.items() | list)[:30] %}<span class="chip">{{ t }}&nbsp;<span class="faint">{{ n }}</span></span>{% endfor %}</div>
+  {% else %}<p class="faint small">The file has no training tags. Fill in the tags yourself; the probe then shows what the LoRA draws.</p>{% endif %}
+{% endmacro %}

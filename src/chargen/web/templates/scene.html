@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block content %}
+{% set ready_names = ready | map(attribute="name") | list %}
+<div class="page-head">
+  <div>
+    <h1>{{ s.name }}</h1>
+    <p class="sub">Drag a box to move a person, its corner to resize it. Each person's LoRAs apply only inside their box; where boxes overlap, both apply, so keep overlaps to where the bodies touch. Captions describe each box and should start with its triggers (they are added when missing).</p>
+  </div>
+  <div class="inline">
+    {# the first submit button of the form is what Enter in a field presses: save, never render #}
+    <button form="scene-form" name="action" value="save" class="enter-default" tabindex="-1" aria-hidden="true">save</button>
+    <button form="scene-form" class="primary scene-render" name="action" value="render"{% if errors %} disabled title="fix the boxes first"{% endif %}>Render</button>
+  </div>
+</div>
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+{% for e in errors %}<div class="callout bad">{{ e }}</div>{% endfor %}
+{% for w in warnings %}<div class="callout warn">{{ w }}</div>{% endfor %}
+{% if problem %}<div class="callout warn">Cannot render yet: {{ problem }}.</div>{% endif %}
+
+<form method="post" action="/scenes/{{ s.name }}" id="scene-form" class="scene-editor">
+  <input type="hidden" name="box_size" value="{{ s.width }}x{{ s.height }}">
+  <section class="card stack-sm">
+    <div class="row-head"><h2>Layout</h2>
+      <span class="spacer"></span>
+      <select name="preset" aria-label="preset">{% for key, pr in presets.items() %}<option value="{{ key }}"{{ " selected" if key == s.preset }}>{{ pr.label }} ({{ pr.people }})</option>{% endfor %}</select>
+      <button class="sm" name="action" value="preset" title="boxes of this preset; people keep their LoRAs and captions">apply preset</button>
+      <select name="size" aria-label="size">{% for sz in sizes %}<option value="{{ sz }}"{{ " selected" if sz == s.width ~ "x" ~ s.height }}>{{ sz }}</option>{% endfor %}</select>
+    </div>
+    <div class="scene-canvas" style="aspect-ratio: {{ s.width }} / {{ s.height }}; --ar: {{ s.width / s.height }}" data-w="{{ s.width }}" data-h="{{ s.height }}">
+      {% for slot in s.slots %}{% set b = slot.box %}
+      <div class="scene-box person" data-input="slot{{ loop.index0 }}_box" role="img" aria-label="box of person {{ loop.index }}"
+           style="left: {{ 100 * b.x0 / s.width }}%; top: {{ 100 * b.y0 / s.height }}%; width: {{ 100 * (b.x1 - b.x0) / s.width }}%; height: {{ 100 * (b.y1 - b.y0) / s.height }}%">
+        <span class="scene-label">{{ loop.index }}{% if slot.loras %} {{ slot.loras | map(attribute="project") | join(" + ") }}{% endif %}</span><i class="scene-handle" title="drag to resize"></i></div>
+      {% endfor %}
+      {% for ob in s.objects %}{% set b = ob.box %}
+      <div class="scene-box object" data-input="obj{{ loop.index0 }}_box" role="img" aria-label="box of {{ ob.caption }}"
+           style="left: {{ 100 * b.x0 / s.width }}%; top: {{ 100 * b.y0 / s.height }}%; width: {{ 100 * (b.x1 - b.x0) / s.width }}%; height: {{ 100 * (b.y1 - b.y0) / s.height }}%">
+        <span class="scene-label">{{ ob.caption }}</span><i class="scene-handle" title="drag to resize"></i></div>
+      {% endfor %}
+    </div>
+    {% for slot in s.slots %}{% set b = slot.box %}<input type="hidden" name="slot{{ loop.index0 }}_box" value="{{ b.x0 }},{{ b.y0 }},{{ b.x1 }},{{ b.y1 }}">{% endfor %}
+    {% for ob in s.objects %}{% set b = ob.box %}<input type="hidden" name="obj{{ loop.index0 }}_box" value="{{ b.x0 }},{{ b.y0 }},{{ b.x1 }},{{ b.y1 }}">{% endfor %}
+  </section>
+
+  <section class="card stack-sm">
+    <div class="row-head"><h2>People</h2><span class="hint">box 1 is drawn first (behind), the last one in front</span></div>
+    {% for slot in s.slots %}{% set i = loop.index0 %}
+    <div class="scene-slot">
+      <b class="scene-n">{{ loop.index }}</b>
+      {% for k in [0, 1] %}{% set cur = slot.loras[k] if slot.loras | length > k else none %}
+      <label class="field"><span class="label">{{ "Character" if k == 0 else "Outfit or action (optional)" }}</span>
+        <select name="slot{{ i }}_project{{ k }}">
+          <option value="">{{ "pick a project" if k == 0 else "none" }}</option>
+          {% for r in ready %}<option value="{{ r.name }}"{{ " selected" if cur and cur.project == r.name }}>{{ r.name }} ({{ r.kind }}, {{ r.trigger }})</option>{% endfor %}
+          {% if cur and cur.project not in ready_names %}<option value="{{ cur.project }}" selected>{{ cur.project }} (not ready)</option>{% endif %}
+        </select></label>
+      <label class="field scene-strength"><span class="label">Strength</span>
+        <input name="slot{{ i }}_strength{{ k }}" type="number" step="0.05" min="0" max="2" value="{{ cur.strength if cur and cur.strength is not none else '' }}" placeholder="chosen"></label>
+      {% endfor %}
+      <label class="field scene-caption"><span class="label">Caption</span>
+        <textarea name="slot{{ i }}_caption" rows="2" placeholder="start with the triggers, e.g. rikachr sits on the left and drinks coffee">{{ slot.caption }}</textarea></label>
+    </div>
+    {% endfor %}
+    {% if s.objects %}<div class="row-head"><h2>Objects</h2><span class="hint">a box with a caption and no LoRA</span></div>{% endif %}
+    {% for ob in s.objects %}
+    <div class="scene-slot">
+      <b class="scene-n">&middot;</b>
+      <label class="field scene-caption"><span class="label">Caption</span><input name="obj{{ loop.index0 }}_caption" value="{{ ob.caption }}"></label>
+      <button class="ghost sm" name="action" value="remove_object:{{ loop.index0 }}">remove</button>
+    </div>
+    {% endfor %}
+    <div class="inline"><button class="sm" name="action" value="add_object"{% if s.objects | length >= 4 %} disabled{% endif %}>add an object</button></div>
+  </section>
+
+  <section class="card stack-sm">
+    <div class="row-head"><h2>Scene</h2></div>
+    <label class="field"><span class="label">Prompt <span class="hint">the whole picture: place, light, mood</span></span>
+      <textarea name="prompt" rows="2" placeholder="e.g. two women at a small cafe table, afternoon light">{{ s.prompt }}</textarea></label>
+    <label class="field"><span class="label">Negative prompt</span><textarea name="negative" rows="2" class="mono">{{ s.negative }}</textarea></label>
+    <div class="fields-3 scene-fields">
+      <label class="field"><span class="label">Base model</span><select name="model">
+        <option value="">from the LoRAs</option>
+        {% for m in models %}<option value="{{ m }}"{{ " selected" if m == s.model }}>{{ m }}</option>{% endfor %}
+        {% if s.model and s.model not in models %}<option value="{{ s.model }}" selected>{{ s.model }} (not in ComfyUI)</option>{% endif %}
+      </select></label>
+      <label class="field"><span class="label">Rating</span><select name="rating">{% for r in ratings %}<option value="{{ r }}"{{ " selected" if r == s.rating }}>{{ r }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="label">Seed <span class="hint">images use seed, seed + 1, &hellip;</span></span><input name="seed" type="number" min="0" required value="{{ s.seed }}"></label>
+      <label class="field"><span class="label">Images</span><input name="count" type="number" min="1" max="8" required value="{{ s.count }}"></label>
+    </div>
+    <div class="inline">
+      <button class="primary scene-render" name="action" value="render"{% if errors %} disabled title="fix the boxes first"{% endif %}>Render</button>
+      <button name="action" value="save">save</button>
+    </div>
+  </section>
+</form>
+
+<div id="live" {% if busy %}hx-get="/scenes/{{ s.name }}" hx-select="#live" hx-swap="outerHTML" hx-trigger="every 3s"{% endif %}>
+<section class="card">
+  <div class="row-head"><h2>Images</h2><span class="hint">faded: made with other settings; Render replaces them</span></div>
+  {% if images %}
+  <div class="scene-images">
+    {% for img in images %}
+    <figure class="cand{{ ' stale' if current_key and img.key != current_key }}">
+      {% if img.status == "done" %}
+        <div class="thumb"><img class="zoomable" src="/scene-files/{{ s.name }}/{{ img.path }}" loading="lazy" alt="seed {{ img.seed }}" data-caption="{{ s.name }} &middot; seed {{ img.seed }}"></div>
+      {% elif img.status == "failed" %}
+        <div class="failed">failed: {{ img.error }}</div>
+        <form method="post" action="/scenes/{{ s.name }}/images/{{ img.id }}/retry"><button class="sm">retry</button></form>
+      {% else %}<div class="skeleton" style="aspect-ratio: {{ s.width }} / {{ s.height }}">rendering&hellip;</div>{% endif %}
+      <figcaption class="hint">seed {{ img.seed }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}<p class="faint">Nothing rendered yet.</p>{% endif %}
+</section>
+</div>
+
+<details class="card danger-zone">
+  <summary>Delete this scene</summary>
+  <form method="post" action="/scenes/{{ s.name }}/delete" class="inline">
+    <label class="field"><span class="label">Type <b class="mono">{{ s.name }}</b> to confirm</span><input name="confirm" autocomplete="off"></label>
+    <button class="danger">Delete scene and its images</button>
+  </form>
+</details>
+{% endblock %}

@@ -1,0 +1,5 @@
+<span class="pill {{ 'ok' if online else 'bad' }}"><i class="dot"></i>ComfyUI {{ 'online' if online else 'offline' }}</span>
+{% if current %}<a class="pill accent" href="/queue" title="{{ current }}"><span class="t">running: {{ current }}</span></a>{% endif %}
+{% if pending %}<a class="pill" href="/queue" title="show and cancel queued jobs">{{ pending }} queued</a>{% endif %}
+{% if last_error %}<span class="pill bad" title="{{ last_error }}"><span class="t">last error: {{ last_error }}</span></span>{% endif %}
+{% for problem in problems %}<span class="pill warn" title="{{ problem }}"><span class="t">{{ problem }}</span></span>{% endfor %}

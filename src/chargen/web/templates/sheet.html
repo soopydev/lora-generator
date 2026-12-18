@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import candidate with context %}
+{% block content %}
+<div class="page-head">
+  <div>
+    {% if p.kind == "concept" %}
+    <h1>Concept sheet</h1>
+    {% if refs_mode %}
+    <p class="sub">Your references are the sheet: the shots copy them directly. Label each with the view it shows; shots are planned only for those views. Changing a label plans the shot list again, until shots have images.{% if viewer_body %} Tick "the viewer's hands show" where the reference shows the viewer's own hands: shots copying that panel draw them.{% endif %}</p>
+    {% elif views %}
+    <p class="sub">Each reference gets its own mannequin panel, drawn from that reference alone; they replace your references in every shot, so the people in the references never reach the dataset. Label each panel with the view it shows: shots are planned only for those views, and each copies a panel of its view. Changing a label plans the shot list again, until shots have images.{% if viewer_body %} Tick "the viewer's hands show" where the reference shows the viewer's own hands: shots copying that panel draw them. The label and the box also go into the panel's own prompt: after changing them on a panel already drawn, regenerate it.{% endif %}</p>
+    {% else %}
+    <p class="sub">Approve one mannequin panel per view. They replace your references in every shot, so the people in the references never reach the dataset. The other views start once the front view is approved{% if p.bible.concept_type == "action" %} and are drawn by turning the camera around it{% endif %}.{% if p.panels | selectattr("key", "equalto", "front_m") | list %} Each male mannequin is drawn from its approved female view, for the men's shots; approving a different view later does not redo it: regenerate it if it should follow.{% endif %}</p>
+    {% endif %}
+    {% else %}
+    <h1>Character sheet</h1>
+    <p class="sub">Approve one candidate per panel. The other panels start once the front view is approved. Approving a different front later does not redo panels already generated: regenerate them if they should follow it.</p>
+    {% endif %}
+  </div>
+</div>
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/sheet" hx-select="#live" hx-swap="outerHTML"
+     hx-trigger="every 3s [!document.activeElement.matches('textarea, input')]"{% endif %}>
+{% set ns = namespace(done=0) %}
+<div class="rows">
+{% for panel in p.panels %}
+{% if panel.approved_path() %}{% set ns.done = ns.done + 1 %}{% endif %}
+<section class="card row">
+  <div class="row-head">
+    <h2>{{ panel_label(p, panel.key) }}</h2>
+    {% if panel.approved_path() %}<span class="pill ok sm">approved</span>{% endif %}
+  </div>
+  <div class="cands">
+    {% for c in panel.candidates %}
+      {{ candidate(p, c, panel.approved == c.id, panel.key ~ " candidate", panel_label(p, panel.key),
+                   "" if refs_mode else "/p/" ~ p.name ~ "/sheet/" ~ panel.key ~ "/approve/" ~ c.id,
+                   "approved" if panel.approved == c.id else "approve", warnings=mismatches(p, panel, c)) }}
+    {% endfor %}
+  </div>
+  {# hx-preserve keeps typed notes, an open prompt override and a chosen file across the 3 s poll #}
+  <div id="forms-{{ panel.key }}" hx-preserve="true" class="row-foot">
+  {% if panel.key in views %}
+  <form method="post" action="/p/{{ p.name }}/sheet/{{ panel.key }}/view" class="line">
+    <label class="field"><span class="label">View <span class="hint">what this reference shows</span></span>
+      <select name="view" onchange="this.form.submit()"{% if views_locked %} disabled title="shots were already generated from these views"{% endif %}>{% for v, label in view_label.items() %}<option value="{{ v }}"{% if views[panel.key] == v %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    {% if panel.key in viewer_body %}
+    <label class="check small"><input type="checkbox" onchange="this.form.submit()" name="viewer_body"{% if viewer_body[panel.key] %} checked{% endif %}{% if views_locked %} disabled{% endif %}> the viewer's hands show</label>
+    {% endif %}
+    {% if not views_locked %}<noscript><button>set view</button></noscript>{% endif %}
+  </form>
+  {% endif %}
+  {% if not refs_mode %}
+  <button form="regen-{{ panel.key }}">regenerate</button>
+  <details class="adjust"{% if panel.notes or panel.prompt_override %} open{% endif %}>
+    <summary>notes, prompt override, upload</summary>
+    <div class="adjust-body">
+      <form method="post" action="/p/{{ p.name }}/sheet/{{ panel.key }}/regenerate" id="regen-{{ panel.key }}">
+        <div class="line">
+          <input type="text" name="notes" value="{{ panel.notes }}" placeholder="notes, e.g. long braid down the back">
+          <button>regenerate with notes</button>
+        </div>
+        <label class="field"><span class="label">Prompt override <span class="hint">replaces the generated prompt</span></span>
+          <textarea name="prompt_override" rows="3" class="mono">{{ panel.prompt_override or "" }}</textarea></label>
+      </form>
+      <form method="post" action="/p/{{ p.name }}/sheet/{{ panel.key }}/upload" enctype="multipart/form-data">
+        <div class="line"><input type="file" name="image" accept="image/*" required><button>upload replacement</button></div>
+      </form>
+    </div>
+  </details>
+  {% endif %}
+  </div>
+</section>
+{% endfor %}
+</div>
+<form method="post" action="/p/{{ p.name }}/sheet/done" class="actionbar">
+  <span class="status-text">{{ ns.done }} / {{ p.panels | length }} approved
+    <span class="progress"><i style="width: {{ (100 * ns.done / (p.panels | length)) | round | int if p.panels else 0 }}%"></i></span></span>
+  <button class="primary" {% if not all_approved %}disabled{% endif %}>Continue to shot list &rarr;</button>
+</form>
+</div>
+{% endblock %}

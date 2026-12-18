@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Captions<span class="count">{{ items | length }} images</span></h1>
+    <p class="sub">Format <span class="pill sm mono">{{ p.options.caption_format }}</span> · trigger <span class="pill sm mono">{{ p.bible.trigger or "not set" }}</span> · rating <span class="pill sm mono">{{ p.rating }}</span> (export starts every caption with it). Edit captions one by one or in bulk, then export the kohya dataset.</p>
+  </div>
+  <form method="post" action="/p/{{ p.name }}/export"><button class="primary lg">Export dataset &rarr;</button></form>
+</div>
+{% if message %}<div class="callout ok">{{ message }} <a href="/p/{{ p.name }}/test">Continue to Test &rarr;</a></div>{% endif %}
+{% if error %}<div class="callout bad">{{ error }}</div>{% endif %}
+<form method="post" action="/p/{{ p.name }}/captions/bulk" class="toolbar card">
+  <span class="card-title" style="margin: 0 6px 0 4px">Bulk edit</span>
+  <select name="op" style="width: auto" aria-label="bulk operation"><option value="add">add tag</option><option value="remove">remove tag</option><option value="replace">find / replace</option></select>
+  <input name="value" placeholder="tag or text" required style="width: 220px" class="mono" aria-label="tag or text">
+  <input name="replacement" placeholder="replacement (replace only)" style="width: 220px" class="mono" aria-label="replacement">
+  <button {% if busy %}disabled title="wait until all captions are generated"{% endif %}>apply to all</button>
+</form>
+<script>
+  // Poll only while nothing is being typed and no caption has unsaved edits. Kept in a function: htmx rewrites
+  // bare names inside a trigger filter (arrow-function parameters too) and silently drops filters that break.
+  function captionsIdle() {
+    if (document.activeElement && document.activeElement.matches("textarea, input")) return false;
+    return ![...document.querySelectorAll("#live textarea")].some((el) => el.value !== el.defaultValue);
+  }
+</script>
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/captions" hx-select="#live" hx-swap="outerHTML"
+     hx-trigger="every 3s [captionsIdle()]"{% endif %}>
+{% if busy %}<div class="callout busy"><span class="spinner" style="width: 14px; height: 14px; border-width: 2px"></span>Generating captions… edits are possible once they are done.</div>{% endif %}
+{% if not p.bible.trigger %}<div class="callout bad">No trigger word is set (bible page): captions cannot teach the LoRA a name.</div>{% endif %}
+{% if missing %}<div class="callout warn">missing trigger "{{ p.bible.trigger }}" in: {{ missing | sort | join(", ") }}</div>{% endif %}
+<div class="rows">
+{% for s in items %}
+<section class="card caption-row">
+  {% set sz = img_size(p.name, s.approved_path()) %}
+  <div class="thumb"><img class="zoomable" src="/files/{{ p.name }}/{{ s.approved_path() }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} style="height:auto" alt="{{ s.id }}" data-caption="{{ s.id }}"></div>
+  <form method="post" action="/p/{{ p.name }}/captions/{{ s.id }}">
+    <div class="row-head">
+      <span class="id">{{ s.id }}</span>
+      {% if s.id in missing %}<span class="pill warn sm">missing trigger</span>{% endif %}
+      {% if s.caption_error %}<span class="pill bad sm" title="{{ s.caption_error }}"><span class="t">caption failed: {{ s.caption_error }}</span></span>{% endif %}
+    </div>
+    <label class="field"><span class="label">Tags</span><textarea name="tags_caption" rows="2" class="mono">{{ s.tags_caption }}</textarea></label>
+    <label class="field"><span class="label">Natural language</span><textarea name="nl_caption" rows="2">{{ s.nl_caption }}</textarea></label>
+    <div class="inline"><button>save</button> <button class="ghost" formaction="/p/{{ p.name }}/captions/{{ s.id }}/redo">re-caption</button> <a class="button ghost" href="/p/{{ p.name }}/corrections?shot={{ s.id }}" title="the tagger missed something or got it wrong">correct the tagger</a></div>
+  </form>
+</section>
+{% endfor %}
+</div>
+</div>
+{% endblock %}

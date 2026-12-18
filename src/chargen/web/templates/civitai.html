@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% macro copy(id) %}<button type="button" class="ghost sm" data-copy="{{ id }}">copy</button>{% endmacro %}
+{% macro chips(values, of) %}<div class="inline" data-preview-of="{{ of }}">{% for v in values %}<button type="button" class="sm mono" data-copy-text="{{ v }}" title="copy">{{ v }}</button>{% endfor %}</div>{% endmacro %}
+{% macro number(id, name, label, value, attrs, hint) %}<div class="field"><span class="label"><label for="{{ id }}">{{ label }}</label>{{ copy(id) }}</span><input id="{{ id }}" name="{{ name }}" type="number" {{ attrs | safe }} value="{{ "" if value is none else value }}"{% if hint %} placeholder="{{ hint }}"{% endif %}></div>{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Civitai</h1>
+    <p class="sub">Everything <a href="https://{{ host }}/models/create" target="_blank" rel="noopener noreferrer">Civitai's upload form</a> asks for, ready to copy, and the files to drop into it.{% if host == "civitai.red" %} This LoRA is sensitive or higher, so it belongs on <strong>civitai.red</strong>.{% endif %} Nothing is sent unless you press an upload button.</p>
+  </div>
+  <a class="button ghost" href="/p/{{ p.name }}/test">Back to Test</a>
+</div>
+{% if error and error != refused %}<div class="callout bad">{{ error }}</div>{% endif %}
+{% if refused %}<div class="callout {{ 'bad' if fields else 'warn' }}">Files cannot be prepared: {{ refused }}.</div>{% endif %}
+{% if fields %}
+{% if p.source in ("import", "lora") %}<div class="callout warn">{% if p.source == "lora" %}This LoRA was made from another LoRA{% else %}This LoRA was trained on images you imported{% endif %}: check that you may share it before you upload.</div>{% endif %}
+{% if other_lora %}<div class="callout warn">These fields were saved for another training or epoch: check the description, tags, version name, epochs, steps and version notes and save again, or reset to the suggestions.</div>{% endif %}
+{% if adult %}<div class="callout warn">This LoRA is {{ adult }}, but it is not marked as mature.</div>{% endif %}
+{% if wrong_trigger %}<div class="callout warn">The trigger words do not contain the one the LoRA was trained with: <span class="mono">{{ p.lora.trigger }}</span>.</div>{% endif %}
+{% if wrong_strength %}<div class="callout warn">The strength chosen on the Test page is {{ p.lora.strength }}, this page says {{ fields.strength }}.</div>{% endif %}
+<form method="post" action="/p/{{ p.name }}/civitai" class="stack">
+  <section class="card stack-sm">
+    <div class="row-head"><h2>Model</h2><span class="hint">{{ "saved" if saved else "suggested from the project; saved with the first save or prepare" }}</span></div>
+    <div class="civ-fields">
+      <div class="field"><span class="label"><label for="civ-name">Name</label>{{ copy("civ-name") }}</span><input id="civ-name" name="name" value="{{ fields.name }}" maxlength="100" required autocomplete="off"></div>
+      <div class="field"><span class="label"><label for="civ-type">Type</label></span><input id="civ-type" value="LoRA" readonly></div>
+      <div class="field"><span class="label"><label for="civ-tags">Tags</label><span class="hint">separated by commas, the category first (only one category)</span></span><input id="civ-tags" name="tags" value="{{ fields.tags | join(', ') }}" autocomplete="off">{{ chips(fields.tags, "civ-tags") }}</div>
+      <label class="check"><input type="checkbox" name="mature" value="1"{{ " checked" if fields.mature }}> mature content</label>
+    </div>
+    <div class="field"><span class="label"><label for="civ-description">Description</label><span class="hint">a blank line starts a paragraph, "- " a list item</span></span>
+      <textarea id="civ-description" name="description" rows="12">{{ fields.description }}</textarea></div>
+    <div class="field"><span class="label">As Civitai shows it <button type="button" class="ghost sm" data-copy="civ-preview">copy with formatting</button></span>
+      <div id="civ-preview" class="civ-preview" data-rich data-preview-of="civ-description">{{ preview }}</div></div>
+  </section>
+  <section class="card stack-sm">
+    <h2>Version</h2>
+    <div class="civ-fields">
+      <div class="field"><span class="label"><label for="civ-version">Version name</label>{{ copy("civ-version") }}</span><input id="civ-version" name="version" value="{{ fields.version }}" maxlength="100" required autocomplete="off"></div>
+      <div class="field"><span class="label"><label for="civ-base">Base model</label>{{ copy("civ-base") }}</span><input id="civ-base" value="{{ base }}" readonly></div>
+      <div class="field"><span class="label"><label for="civ-words">Trigger words</label><span class="hint">separated by commas</span></span><input id="civ-words" name="trigger_words" value="{{ fields.trigger_words | join(', ') }}" class="mono" autocomplete="off">{{ chips(fields.trigger_words, "civ-words") }}</div>
+      <div class="field"><span class="label"><label for="civ-strength">Recommended strength</label>{{ copy("civ-strength") }}</span><input id="civ-strength" name="strength" type="number" step="0.05" min="0" max="2" value="{{ fields.strength }}" required></div>
+      {{ number("civ-min", "min_strength", "Min strength", fields.min_strength, 'step="0.05" min="0" max="2"', "optional: weakest that works") }}
+      {{ number("civ-max", "max_strength", "Max strength", fields.max_strength, 'step="0.05" min="0" max="2"', "optional: strongest that works") }}
+      {{ number("civ-epochs", "epochs", "Epochs", fields.epochs, 'min="0" max="100000"', "") }}
+      {{ number("civ-steps", "steps", "Training steps", fields.steps, 'min="0"', "") }}
+    </div>
+    <div class="field"><span class="label"><label for="civ-notes">Version changes or notes</label><span class="hint">what changed since the last version, and how this one was trained; written like the description</span></span>
+      <textarea id="civ-notes" name="notes" rows="9">{{ fields.notes }}</textarea></div>
+    <div class="field"><span class="label">As Civitai shows it <button type="button" class="ghost sm" data-copy="civ-notes-preview">copy with formatting</button></span>
+      <div id="civ-notes-preview" class="civ-preview" data-rich data-preview-of="civ-notes">{{ notes_preview }}</div></div>
+  </section>
+  <section class="card stack-sm">
+    <div class="row-head"><h2>Showcase images</h2><span class="hint">from the Test grid, epoch in use; the upload copies carry prompt, seed and settings, but not the ComfyUI workflow</span></div>
+    {% if images %}<div class="cands">
+      {% for c in images %}{% set sz = img_size(p.name, c.path) %}<figure class="cand">
+        <div class="thumb"><img class="zoomable" src="/files/{{ p.name }}/{{ c.path }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="prompt {{ c.prompt + 1 }}" data-caption="{{ c.text }}"></div>
+        <label class="check"><input type="checkbox" name="image" value="{{ c.id }}"{{ " checked" if c.id in chosen }}> prompt {{ c.prompt + 1 }}</label>
+      </figure>{% endfor %}
+    </div>{% else %}<div class="callout warn">No finished test image of this epoch: render the grid on the <a href="/p/{{ p.name }}/test">Test page</a>. Civitai wants at least one image.</div>{% endif %}
+  </section>
+  <div class="actionbar">
+    <button class="primary" name="action" value="prepare"{% if refused %} disabled{% endif %}>Prepare files</button>
+    <button name="action" value="save">save</button>
+    <button class="ghost" name="action" value="reset" formnovalidate>reset to suggestions</button>
+  </div>
+</form>
+{% if files %}
+<section class="card stack-sm">
+  <div class="row-head"><h2>Files to upload</h2><span class="hint mono">projects/{{ p.name }}/civitai</span></div>
+  <p class="hint">The LoRA file also holds its training settings and training tags with their counts, as LoRA files usually do: anyone who downloads it can read them.</p>
+  {% if stale %}<div class="callout warn">Out of date: something changed since these were made. Prepare them again.</div>{% endif %}
+  <div class="inline">{% for f in files %}<a class="button" href="/files/{{ p.name }}/civitai/{{ f }}?v={{ p.civitai.prepared }}" download="{{ f }}">{{ f }}</a>{% endfor %}</div>
+</section>
+{% endif %}
+{% if files or u.active() or u.model_id %}
+{% set lost = "There may already be a " ~ ("post with images" if u.pending == "images" else u.pending) ~ " from the last try on " ~ u.host ~ ": its answer was lost." %}
+{% set warn = (lost ~ " Did you look at your drafts there and delete it? Otherwise you get it twice.\n\n" if u.pending else "") ~ ("The fields were written for another training or epoch.\n\n" if other_lora else "") ~ ("This LoRA is " ~ adult ~ " but NOT marked as mature.\n\n" if adult else "") %}
+{% macro send(mode, label, question, primary) %}<form method="post" action="/p/{{ p.name }}/civitai/upload" class="inline" onsubmit='return confirm({{ (warn ~ question) | tojson }})'>{% if u.pending %}<input type="hidden" name="looked" value="1">{% endif %}<button name="mode" value="{{ mode }}"{% if primary %} class="primary"{% endif %}{% if refused or stale or not files or not chosen or not has_key %} disabled{% endif %}>{{ label }}</button></form>{% endmacro %}
+{% set what = '"' ~ fields.name ~ '" (' ~ ("%.0f" | format(lora_mb)) ~ " MB, " ~ (chosen | length) ~ " image" ~ ("" if chosen | length == 1 else "s") ~ ") to " %}
+<section class="card stack-sm" id="upload"{% if u.active() %} hx-get="/p/{{ p.name }}/civitai" hx-select="#upload" hx-swap="outerHTML" hx-trigger="every 3s"{% endif %}>
+  <div class="row-head"><h2>Upload as draft</h2><span class="hint mono">{{ u.host or host }}</span></div>
+  <p class="hint">Sends the prepared files and the saved fields to your Civitai account as a draft. Only you can see a draft; you look it over and publish it on Civitai. Check two things there that chargen does not fill in: the permissions (Civitai's defaults allow commercial use) and whether the model shows a real person.</p>
+  {% if not has_key %}<div class="callout warn">No API key: put <span class="mono">CIVITAI_API_KEY=...</span> into the <span class="mono">.env</span> file next to the projects folder.</div>{% endif %}
+  {% if u.active() %}
+  <p>{{ "Waiting for another upload" if u.status == "queued" else progress or "Starting" }}…</p>
+  <form method="post" action="/p/{{ p.name }}/civitai/upload/cancel" class="inline"><button>cancel</button></form>
+  {% else %}
+  {% if u.status == "failed" %}<div class="callout bad">The upload stopped: {{ u.error }}</div>{% elif u.status == "cancelled" %}<div class="callout warn">The upload was cancelled.</div>{% elif u.status == "done" %}<div class="callout ok">The draft is complete.{% if other_draft %} It holds another training or epoch than the one in use now.{% endif %}</div>{% if u.error %}<div class="callout bad">{{ u.error }}</div>{% endif %}{% endif %}
+  {% if u.pending %}<div class="callout warn"><span>{{ lost }} Look at your drafts on <a href="https://{{ u.host }}" target="_blank" rel="noopener noreferrer">{{ u.host }}</a> and delete it before you go on, or you get it twice.</span></div>{% endif %}
+  <div class="inline">
+    {% if draft_url %}<a class="button{{ ' primary' if u.status == 'done' }}" href="{{ draft_url }}" target="_blank" rel="noopener noreferrer">Open the draft on {{ u.host }}</a>{% endif %}
+    {% if u.model_id is none %}{{ send("continue", "Try again" if u.status in ("failed", "cancelled") else "Upload as draft", "Upload " ~ what ~ host ~ " as a draft? Nothing is published.", true) }}
+    {% else %}
+    {% if u.status != "done" and not other_draft %}{{ send("continue", "Continue", "Continue the unfinished draft of " ~ what ~ u.host ~ "? Finished steps are kept.", true) }}{% endif %}
+    {{ send("version", "Add as new version", "Add a new draft version with " ~ what ~ "the model uploaded before, on " ~ u.host ~ "? Nothing is published.", false) }}
+    {{ send("new", "Upload as new model", "Upload " ~ what ~ host ~ " as a new model? The earlier one stays on Civitai; delete it there if you do not want it.", false) }}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,183 @@
+{# The concept variant of the bible page (an outfit or an action); included by bible.html. #}
+{% set b = p.bible %}
+{# the camera and the mannequin options are fixed by a drawn sheet, or (mannequins off) by shots with images #}
+{% set fixed = "the concept sheet already has images" if drawn else ("shots already have images" if shots_drawn else "") %}
+<div class="page-head">
+  <div>
+    <h1>Concept bible <span class="pill kind">{{ b.concept_type }}</span></h1>
+    <p class="sub">Check {% if p.source_lora %}the tags suggested from the old LoRA's file{% else %}what the analysis read from the references{% endif %}, name the {{ b.concept_type }} and choose who the dataset shows.</p>
+  </div>
+</div>
+<div class="bible-grid">
+<form method="post" class="stack" id="bible">
+  <section class="card">
+    <h2 class="card-title">Concept</h2>
+    <div class="stack-sm">
+      <div class="fields-2">
+        <label class="field"><span class="label">Trigger word <span class="hint">the LoRA learns the {{ b.concept_type }} under this name</span></span>
+          <input name="trigger" value="{{ b.trigger }}" required class="mono" autocomplete="off"></label>
+        {% if b.concept_type == "action" %}
+        <label class="field"><span class="label">People <span class="hint">{% if b.camera == "pov" %}how many are on screen, besides the viewer{% else %}how many perform it{% endif %}</span></span>
+          <input type="number" name="people" min="1" max="{{ max_pov_people if b.camera == 'pov' else max_people }}" value="{{ b.people }}" class="mono"></label>
+        <label class="field"><span class="label">Camera <span class="hint">{% if fixed %}fixed: {{ fixed }}{% else %}POV: the camera is the viewer's eyes{% endif %}</span></span>
+          <select name="camera"{% if fixed %} disabled{% endif %}>
+            <option value="scene"{% if b.camera == "scene" %} selected{% endif %}>scene: an outside camera</option>
+            <option value="pov"{% if b.camera == "pov" %} selected{% endif %}>POV: first person</option>
+          </select>{% if fixed %}<input type="hidden" name="camera" value="{{ b.camera }}">{% endif %}</label>
+        {% endif %}
+      </div>
+      {% if not p.source_lora %}
+      <input type="hidden" name="mannequin_options" value="1">
+      <div class="stack-sm">
+        {# unticking the mannequins switches the depth panels off too (they need the mannequin sheet): no 400 #}
+        <label class="check"><input type="checkbox" name="mannequins"{% if b.mannequins %} checked{% endif %}{% if fixed %} disabled{% endif %} onchange="for (const x of this.form.querySelectorAll('[name=depth_panels], [name=depth_strength]')) x.disabled = !this.checked">
+          Mannequin sheet <span class="hint">{% if fixed %}fixed: {{ fixed }}{% else %}untick for concepts that break the mannequins: shots then copy your references directly (their people's clothes or looks may leak: check the shots review flags){% endif %}</span></label>
+        {% if fixed and b.mannequins %}<input type="hidden" name="mannequins" value="on">{% endif %}
+        {% if has_views and b.mannequins %}
+        <div class="inline">
+          <label class="check"><input type="checkbox" name="depth_panels"{% if b.depth_panels %} checked{% endif %}{% if drawn %} disabled{% endif %}>
+            Depth-guided panels <span class="hint">each mannequin panel follows its reference's depth map (needs the ControlNet and Depth Anything 3 models)</span></label>
+          {# not part of the lock: a regenerated panel takes the stored strength, the approved ones keep theirs #}
+          <label class="inline"><span class="label">strength{% if drawn and b.depth_panels %} <span class="hint">applies to panels drawn from now on</span>{% endif %}</span>
+            <input type="number" name="depth_strength" min="0" max="1" step="0.05" value="{{ b.depth_strength }}" class="mono" style="width: 6em"{% if drawn and not b.depth_panels %} disabled{% endif %}></label>
+        </div>
+        {% endif %}
+        {# also when the box is not shown (a stored option of a project with no view panels): a locked page posts no change #}
+        {% if drawn and b.depth_panels %}<input type="hidden" name="depth_panels" value="on">{% endif %}
+      </div>
+      {% endif %}
+      {# data-mannequins-on / -off: app.js swaps these texts when the box changes, before a save #}
+      {% if not p.source_lora %}{# neither the old LoRA's prompts nor the captions use them #}
+      <label class="field"><span class="label">Description <span class="hint" data-mannequins-on="drawn on the mannequins: only what every reference shares" data-mannequins-off="what every reference shares">{% if b.mannequins %}drawn on the mannequins: only what every reference shares{% else %}what every reference shares{% endif %}</span></span>
+        <textarea name="description" rows="2">{{ b.description }}</textarea></label>
+      {% endif %}
+      <label class="field"><span class="label">Concept tags <span class="hint">absorbed by the trigger, so captions leave them out</span></span>
+        <textarea name="concept_tags" id="concept_tags" rows="2" class="mono">{{ b.tags | join(", ") }}</textarea></label>
+      {% if b.camera == "pov" %}<p class="faint small" style="margin: 0">pov and pov hands stay in every caption, outside the trigger: the LoRA is prompted "pov, {{ b.trigger or "trigger" }}".</p>{% endif %}
+      {% if b.seen_tags %}
+      <div class="field">
+        <span class="label">{{ "Also in the training tags" if p.source_lora else "Also seen" }} <span class="hint">click to add to or remove from the concept tags</span></span>
+        <div class="chips tag-picker">{% for t in b.seen_tags if not (b.camera == "pov" and t in pov_tags) %}<button type="button" class="chip pick" data-add-tag="{{ t }}" data-tag-target="concept_tags">{{ t }}</button>{% endfor %}</div>
+      </div>
+      {% endif %}
+      <label class="field"><span class="label">Setting <span class="hint">optional, e.g. "at a bar counter": shots keep this place and vary its light instead of random backgrounds</span></span>
+        <input name="setting" value="{{ b.setting }}" autocomplete="off"></label>
+      {% if not p.source_lora %}<label class="field"><span class="label">Art style</span><textarea name="style" rows="2">{{ b.style }}</textarea></label>{% endif %}
+    </div>
+  </section>
+
+  {% if p.source_lora %}{{ source_fields(p.source_lora) }}{% endif %}
+  {% if is_interaction(p) %}
+  <section class="card">
+    <h2 class="card-title">Cast</h2>
+    {% if p.source_lora %}<p class="muted small">Who performs it: set a person to a woman or a man, or leave it to "Who" below. In a group each person gets only a hair colour and clothes in the prompt, as the old model mixes up the traits of several people.</p>
+    {% else %}<p class="muted small">{% if b.camera == "pov" %}The last row is the viewer, whose eyes are the camera: drawn only as hands and sleeves, never a character. Above it, one{% else %}One{% endif %} row per person{% if b.camera == "pov" %} on screen{% endif %}, in the order they stand from left to right in the first reference: shots place the people in this order. A role says what that person does (leave it empty when everyone does the same). A person from the lists below can be set to a woman or a man (otherwise "Who" decides); a character from your character projects plays that person in the given share (%) of the shots not rendered yet, and a person from the lists the rest. Change "People" and save to get more or fewer rows.</p>{% endif %}
+    <div class="stack-sm">
+    {% for s in b.cast_slots() %}{% set i = loop.index0 %}
+      <div class="cast-row">
+        {% if p.source_lora %}<span class="label">Person {{ loop.index }}<input type="hidden" name="slot_role_{{ i }}" value=""></span>{% else %}
+        <label class="field"><span class="label">Person {{ loop.index }} <span class="hint">role, e.g. "carries the other on their back"</span></span>
+          <input name="slot_role_{{ i }}" value="{{ s.role }}" autocomplete="off"></label>{% endif %}
+        {% if not p.source_lora %}<label class="field"><span class="label">Played by</span>
+          <select name="slot_character_{{ i }}">
+            <option value="">a person from the lists</option>
+            {% for c in characters %}<option value="{{ c }}"{% if s.character == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+            {% if s.character and s.character not in characters %}<option value="{{ s.character }}" selected>{{ s.character }} (cannot be cast now: its shots will fail)</option>{% endif %}
+          </select></label>{% endif %}
+        <label class="field"><span class="label">Gender</span>
+          <select name="slot_gender_{{ i }}">
+            <option value="">any (from Who)</option>
+            <option value="1girl"{% if s.gender == "1girl" %} selected{% endif %}>woman</option>
+            <option value="1boy"{% if s.gender == "1boy" %} selected{% endif %}>man</option>
+          </select></label>
+        {% if not p.source_lora %}<label class="field"><span class="label">Share % <span class="hint">character</span></span>
+          <input type="number" name="slot_share_{{ i }}" min="0" max="100" value="{{ s.share }}" class="mono"></label>{% endif %}
+      </div>
+    {% endfor %}
+    {% if b.camera == "pov" %}
+      <div class="cast-row">
+        {% if p.source_lora %}<span class="label">The viewer<input type="hidden" name="viewer_role" value=""></span>{% else %}
+        <label class="field"><span class="label">The viewer <span class="hint">role, e.g. "holds her hand"</span></span>
+          <input name="viewer_role" value="{{ b.viewer.role }}" autocomplete="off"></label>{% endif %}
+        <label class="field"><span class="label">Gender</span>
+          <select name="viewer_gender">
+            <option value="">any (from Who)</option>
+            <option value="1girl"{% if b.viewer.gender == "1girl" %} selected{% endif %}>woman</option>
+            <option value="1boy"{% if b.viewer.gender == "1boy" %} selected{% endif %}>man</option>
+          </select></label>
+      </div>
+    {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2 class="card-title">People</h2>
+    <p class="muted small">Every shot draws {% if b.concept_type == "action" %}its people{% else %}a person{% endif %} at random from these lists, one value per line. A value listed twice is drawn twice as often; an empty list leaves that trait out of the prompt. The "women only" and "men only" lists add to the shared one for people of that gender.</p>
+    <div class="option-row"><span class="label" id="lbl-genders">Who</span>{{ seg("genders", ["women", "men", "both"], b.genders) }}</div>
+    {% if b.concept_type == "outfit" and b.mannequins and not p.source_lora %}<p class="faint small">A tight outfit takes the shape of the mannequin it is drawn on, so with both, the sheet gets a male mannequin for each view as well.</p>{% endif %}
+    <div class="pool-grid">
+    {# the traits without per-gender lists first, then one row per trait: shared, women only, men only #}
+    {% set dims = subject_dimensions | reject("equalto", "gender") | reject("equalto", "outfit" if b.concept_type == "outfit" else "") | list %}
+    {% for dim in dims if dim not in gendered_dims %}
+      <label class="field"><span class="label">{{ dim | replace("_", " ") }}</span>
+        <textarea name="pool_{{ dim }}" rows="4" class="mono">{{ p.options.subject_pool.get(dim, []) | join("\n") }}</textarea></label>
+    {% endfor %}
+    {% for dim in dims if dim in gendered_dims %}
+      <label class="field pool-start"><span class="label">{{ dim | replace("_", " ") }}</span>
+        <textarea name="pool_{{ dim }}" rows="4" class="mono">{{ p.options.subject_pool.get(dim, []) | join("\n") }}</textarea></label>
+      {% for g, label in gender_label.items() %}
+      <label class="field alt" data-alt-for="genders" data-alt-when="{{ label }} both"><span class="label">{{ dim | replace("_", " ") }} <span class="hint">{{ label }} only</span></span>
+        <textarea name="pool_{{ dim }}:{{ g }}" rows="4" class="mono">{{ p.options.subject_pool.get(dim ~ ":" ~ g, []) | join("\n") }}</textarea></label>
+      {% endfor %}
+    {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Run options</h2>
+    <div class="option-row"><span class="label" id="lbl-style_mode">Style</span>{{ seg("style_mode", ["locked", "varied"], p.options.style_mode) }}</div>
+    <div class="option-row alt" data-alt-for="style_mode" data-alt-when="varied">
+      <span class="label" id="lbl-alt_styles">Alternate styles</span>
+      <label class="field"><span class="label hint">one per line, as tags · varied styles keep the trigger from learning one look</span>
+        <textarea name="alt_styles" rows="3" class="mono" aria-labelledby="lbl-alt_styles">{{ p.options.alt_styles | join("\n") }}</textarea></label>
+    </div>
+    <div class="option-row"><span class="label" id="lbl-caption_format">Caption format</span>{{ seg("caption_format", ["multi", "tags", "nl", "single"], p.options.caption_format) }}</div>
+    <div class="option-row"><span class="label" id="lbl-rating">Rating <span class="hint">first caption tag; nsfw, explicit: adults only</span></span>{{ seg("rating", ["safe", "sensitive", "nsfw", "explicit"], p.rating) }}</div>
+    <div class="option-row">
+      <span class="label">Generation</span>
+      <div class="fields-2">
+        {% if not p.plans_by_topup %}{# an import's top-up plans its own shots #}
+        <label class="field"><span class="label">Shots</span><input type="number" name="shot_count" min="1" max="100" value="{{ p.options.shot_count }}" class="mono"></label>
+        {% endif %}
+        <label class="field"><span class="label">Seed</span><input type="number" name="seed" value="{{ p.options.seed }}" class="mono"></label>
+      </div>
+    </div>
+  </section>
+
+  <div class="actionbar">
+    {% if p.source_lora %}
+    <span class="status-text small hide-sm">Saving keeps you here. The probe then shows what the old LoRA draws.</span>
+    <button name="action" value="save">Save</button>
+    <button class="primary" name="action" value="continue">Save and go to the probe &rarr;</button>
+    {% else %}
+    {% set sheet_on = "The concept sheet draws one mannequin panel per reference." if is_interaction(p) else "The concept sheet starts with the front view." %}
+    {% set sheet_off = "Your references are the concept sheet: one view panel each." %}
+    <span class="status-text small hide-sm">Saving keeps you here. <span data-mannequins-on="{{ sheet_on }}" data-mannequins-off="{{ sheet_off }}">{{ sheet_on if b.mannequins else sheet_off }}</span></span>
+    <button name="action" value="save">Save</button>
+    <button class="primary" name="action" value="continue" data-mannequins-on="Save and generate concept sheet →" data-mannequins-off="Save and use the references →">{% if b.mannequins %}Save and generate concept sheet{% else %}Save and use the references{% endif %} &rarr;</button>
+    {% endif %}
+  </div>
+</form>
+<aside class="card source-card sticky">
+  {% if p.source_lora %}{{ source_aside(p.source_lora) }}{% else %}
+  <h2 class="card-title">References <span class="count">{{ p.inputs() | length }}</span></h2>
+  <div class="ref-stack">
+  {% for rel in p.inputs() %}{% set sz = img_size(p.name, rel) %}
+    <img class="zoomable" src="/files/{{ p.name }}/{{ rel }}"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="reference {{ loop.index }}" data-caption="Reference {{ loop.index }}">
+  {% endfor %}
+  </div>
+  <p class="faint small" data-mannequins-on="Only the approved mannequin panels reach the shots: the people in these images never do." data-mannequins-off="Shots copy your references; review flags clothes or looks taken from their people.">{% if b.mannequins %}Only the approved mannequin panels reach the shots: the people in these images never do.{% else %}Shots copy your references; review flags clothes or looks taken from their people.{% endif %}</p>
+  {% endif %}
+</aside>
+</div>

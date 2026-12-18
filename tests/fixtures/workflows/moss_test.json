@@ -1,0 +1,23 @@
+{
+  "1": {"class_type": "UNETLoader", "_meta": {"title": "IN_MODEL"},
+        "inputs": {"unet_name": "hassakuMoss2.safetensors", "weight_dtype": "default"}},
+  "2": {"class_type": "LoraLoaderModelOnly", "_meta": {"title": "IN_LORA"},
+        "inputs": {"model": ["1", 0], "lora_name": "chargen_placeholder.safetensors", "strength_model": 1.0}},
+  "3": {"class_type": "CLIPLoader", "_meta": {"title": "Load CLIP"},
+        "inputs": {"clip_name": "qwen3.5_9b_int8_convrot.safetensors", "type": "moss_image", "device": "default"}},
+  "4": {"class_type": "VAELoader", "_meta": {"title": "Load VAE"}, "inputs": {"vae_name": "flux2-vae.safetensors"}},
+  "5": {"class_type": "SkipLayerGuidanceDiTSimple", "_meta": {"title": "Skip layer guidance"},
+        "inputs": {"model": ["2", 0], "double_layers": "", "single_layers": "22", "start_percent": 0.0,
+                   "end_percent": 0.5}},
+  "6": {"class_type": "CLIPTextEncode", "_meta": {"title": "IN_PROMPT"}, "inputs": {"clip": ["3", 0], "text": ""}},
+  "7": {"class_type": "CLIPTextEncode", "_meta": {"title": "IN_NEGATIVE"}, "inputs": {"clip": ["3", 0], "text": ""}},
+  "8": {"class_type": "EmptyFlux2LatentImage", "_meta": {"title": "IN_LATENT"},
+        "inputs": {"width": 832, "height": 1216, "batch_size": 1}},
+  "9": {"class_type": "KSampler", "_meta": {"title": "IN_SEED"},
+        "inputs": {"model": ["5", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["8", 0],
+                   "seed": 0, "steps": 30, "cfg": 5.0, "sampler_name": "euler", "scheduler": "sgm_uniform",
+                   "denoise": 1.0}},
+  "10": {"class_type": "VAEDecode", "_meta": {"title": "VAE Decode"}, "inputs": {"samples": ["9", 0], "vae": ["4", 0]}},
+  "11": {"class_type": "SaveImage", "_meta": {"title": "OUT_IMAGE"},
+         "inputs": {"images": ["10", 0], "filename_prefix": "chargen/lora_test"}}
+}

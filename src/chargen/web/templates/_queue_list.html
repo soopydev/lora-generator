@@ -1,0 +1,31 @@
+<section class="card queue-running">
+  <h2 class="card-title">Running</h2>
+  {% if running %}
+  <div class="queue-row">
+    {% if running.project %}<a class="queue-project" href="{{ job_href(running.project) }}">{{ running.project }}</a>{% endif %}
+    <span class="queue-label" title="{{ running_text or running.label }}">{{ without_project(running_text or running.label, running.project) }}</span>
+    {% if running.cancelled %}<span class="pill sm warn">stopping…</span>
+    {% else %}<form method="post" action="/queue/cancel/{{ running.id }}"><button class="danger sm">Stop</button></form>{% endif %}
+  </div>
+  {% else %}<p class="faint">Nothing is running.</p>{% endif %}
+</section>
+<section class="card queue-pending">
+  <div class="queue-head">
+    <h2 class="card-title">Queued{% if total %}<span class="count">{{ total }}</span>{% endif %}</h2>
+    {% if total %}<form method="post" action="/queue/cancel-all" onsubmit="return confirm('Cancel all {{ total }} queued jobs?')"><button class="danger sm">Cancel everything</button></form>{% endif %}
+  </div>
+  {% for project, jobs in groups %}
+  <div class="queue-group">
+    <div class="queue-head">
+      <h3>{% if project %}<a href="{{ job_href(project) }}">{{ project }}</a>{% else %}other{% endif %}<span class="count">{{ jobs | length }}</span></h3>
+      {% if project %}<form method="post" action="/queue/cancel-project/{{ project }}"><button class="danger sm">Cancel all for {{ project }}</button></form>{% endif %}
+    </div>
+    {% for job in jobs %}
+    <div class="queue-row">
+      <span class="queue-label" title="{{ job.label }}">{{ without_project(job.label, project) }}</span>
+      <form method="post" action="/queue/cancel/{{ job.id }}"><button class="sm">Cancel</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="faint">The queue is empty.</p>{% endfor %}
+</section>

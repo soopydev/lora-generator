@@ -1,0 +1,37 @@
+{# the chat of a design; "all" is design.html's macro: every answer swaps the workspace, and the chat with it #}
+{% macro change_text(c) %}<span class="change-text"{% if c.why %} title="{{ c.why }}"{% endif %}>{{ c.text() }}</span>{% endmacro %}
+<section class="card chat" id="chat">
+  <h2>Chat</h2>
+  <div class="chat-log" id="chat-log" data-last="{{ d.messages[-1].id ~ ":" ~ d.messages[-1].status if d.messages }}"{% if open_message %} hx-get="/designer/{{ d.name }}" hx-trigger="every 2s" hx-select="#chat-log" hx-swap="outerHTML settle:0ms"{% endif %}>
+    {% for m in d.messages %}
+    <div class="msg you">{% if m.image and d.image(m.image) and d.image(m.image).path %}{% set i = d.image(m.image) %}<div class="chat-image{{ ' nsfw' if adult or i.adult or i.rating in adult_ratings }}"><img src="/design-files/{{ d.name }}/{{ i.path }}" alt="the image shown to the AI" loading="lazy"></div>{% endif %}<p>{{ m.text }}</p></div>
+    <div class="msg ai">
+      {% if m.status == "queued" %}<p class="faint">{% if ahead %}waiting for: {{ ahead }}{% else %}waiting{% endif %}&hellip;</p>
+      {% elif m.status == "running" %}<p class="faint thinking">thinking&hellip;</p>
+      {% elif m.status == "failed" %}<p class="mismatch">no answer: {{ m.error }}</p>
+      {% else %}<p>{{ m.reply }}</p>{% endif %}
+      {% if m.open %}<form {{ all("chat/" ~ m.id ~ "/cancel") }}><button class="ghost sm">cancel</button></form>
+      {% elif m.status == "failed" and loop.last %}<form {{ all("chat/" ~ m.id ~ "/retry") }}><button class="sm">ask again</button></form>{% endif %}
+      {% if m.changes or m.suggestions or m.rejected or m.edit %}<ul class="changes">
+        {% for c in m.changes %}<li class="{{ 'undone' if c.undone else 'made' }}">{{ change_text(c) }}
+          <form {{ all("chat/" ~ m.id ~ ("/agree" if c.undone else "/undo")) }}><input type="hidden" name="change" value="{{ c.id }}"><button class="ghost sm">{{ "redo" if c.undone else "undo" }}</button></form></li>{% endfor %}
+        {% for c in m.suggestions %}<li class="suggested">{{ change_text(c) }}<form {{ all("chat/" ~ m.id ~ "/agree") }}><input type="hidden" name="change" value="{{ c.id }}"><button class="sm">apply</button></form></li>{% endfor %}
+        {% if m.edit %}<li class="suggested"><span>pinned image: {{ m.edit }}</span>{% if loop.last %}<form {{ all("edit") }}><input type="hidden" name="instruction" value="{{ m.edit }}"><input type="hidden" name="count" value="2"><input type="hidden" name="of" value="{{ m.edit_of or "" }}"><button class="sm"{% if blocks or not look or m.edit_of != d.look %} disabled title="{{ "it was suggested for another image" if not blocks }}"{% endif %}>change it</button></form>{% endif %}</li>{% endif %}
+        {% for r in m.rejected %}<li class="rejected">not possible: {{ r }}</li>{% endfor %}
+      </ul>{% endif %}
+      {% if m.changes | rejectattr("undone") | list | length > 1 or (m.render and loop.last) %}<div class="inline">
+        {% if m.changes | rejectattr("undone") | list | length > 1 %}<form {{ all("chat/" ~ m.id ~ "/undo") }}><button class="ghost sm">undo all</button></form>{% endif %}
+        {% if m.render and loop.last %}<button class="sm" form="render-form"{% if blocks %} disabled{% endif %}>render now</button>{% endif %}
+      </div>{% endif %}
+    </div>
+    {% else %}
+    <p class="faint">Say what you have in mind, for example &ldquo;a tired witch with a huge hat&rdquo;. The AI searches your LoRAs, changes the design at once and tells you what it did. You can undo every change. What you set yourself only changes when you agree.</p>
+    {% endfor %}
+  </div>
+  {% for p in ai_problems %}<p class="mismatch">{{ p }}</p>{% endfor %}
+  <form {{ all("chat") }} id="chat-form" class="chat-form">
+    <div id="chat-attached" hx-preserve></div>
+    <textarea id="chat-text" hx-preserve name="text" rows="3" maxlength="{{ max_message }}" placeholder="Enter sends, Shift+Enter makes a new line" aria-label="Message to the AI"></textarea>
+    <div class="inline"><button class="primary"{% if open_message %} disabled{% endif %}>Send</button></div>
+  </form>
+</section>

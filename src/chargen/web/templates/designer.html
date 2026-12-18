@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Character designer · chargen{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Character designer{% if designs %}<span class="count">{{ designs | length }}</span>{% endif %}</h1>
+    <p class="sub">Work out a character with your whole LoRA library: collect traits and LoRAs, render them with Illustrious and Anima, and pin the look you like.</p>
+  </div>
+  <div class="inline"><a class="button" href="/designer/loras">LoRA library</a><label class="check"><input type="checkbox" id="show-nsfw"> Show NSFW</label></div>
+</div>
+<div class="project-grid">
+  <form method="post" action="/designer" class="card project-card new">
+    <h2>New design</h2>
+    <label class="field"><span class="label">Rating <span class="hint">nsfw and explicit: adults only</span></span>
+      <select name="rating">{% for r in ratings %}<option>{{ r }}</option>{% endfor %}</select></label>
+    <label class="field"><span class="label">Name <span class="hint">letters, digits, _ and -</span></span>
+      <input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" placeholder="e.g. Mira" autocomplete="off"></label>
+    <button class="primary">Create</button>
+  </form>
+  {% for c in designs %}{% if c.broken %}
+  <div class="card project-card unreadable">
+    <div class="project-thumb unreadable-thumb"><p class="faint small">the design file could not be read</p>
+      <form method="post" action="/designer/{{ c.name }}/delete" class="stack-sm"><input type="hidden" name="confirm" value="{{ c.name }}"><button class="danger sm" onclick="return confirm('Delete the design {{ c.name }}?')">Delete</button></form></div>
+    <div class="project-meta"><span class="name" title="{{ c.name }}">{{ c.name }}</span><span class="pill bad">unreadable</span></div>
+  </div>
+  {% else %}
+  <a class="card project-card{{ ' nsfw' if c.nsfw }}" href="/designer/{{ c.name }}">
+    <div class="project-thumb">{% if c.image %}<img src="/design-files/{{ c.name }}/{{ c.image }}" loading="lazy" alt="">{% endif %}</div>
+    <div class="project-meta"><span class="name" title="{{ c.name }}">{{ c.name }}</span><span class="pill">{{ c.traits }} trait{{ "s" if c.traits != 1 }}, {{ c.loras }} LoRA{{ "s" if c.loras != 1 }}</span></div>
+  </a>
+  {% endif %}{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{# The card of plan_check.card; fit_error / fit_chosen after a refusal, replanned after "Apply and replan". #}
+{% set fit = fit_card(p, fit_chosen) %}{% set state = p.plan_fit %}
+{% macro words(v) %}{{ v.replace("_", " ") }}{% endmacro %}
+{% macro row(f) %}
+<div class="fit-row{{ ' ' ~ f.level if f.level }}">
+  <span class="fit-value"><span class="faint small">{{ f.axis }}</span> {{ words(f.value) }}</span>
+  <span class="faint small fit-why">{{ f.reason }}</span>
+  <span class="faint small mono" title="planned shots with it">{{ f.shots }} shot{{ "s" if f.shots != 1 }}</span>
+  <span class="seg" role="radiogroup" aria-label="{{ f.axis }} {{ words(f.value) }}">{% for c in ("normal", "rarely", "never") %}<label><input type="radio" name="fit:{{ f.axis }}:{{ f.value }}" value="{{ c }}"{% if f.choice == c %} checked{% endif %}>{{ c }}</label>{% endfor %}</span>
+</div>
+{% endmacro %}
+<section class="card stack-sm" id="plan-fit"{% if state.queued and not p.plans_by_topup %}{# the Dataset page refreshes itself #} hx-get="/p/{{ p.name }}/shots" hx-select="#plan-fit" hx-swap="outerHTML" hx-trigger="every 2s"{% endif %}>
+  <h2 class="card-title" style="margin: 0">Does this plan suit the LoRA?</h2>
+  {% if fit_error %}<div class="callout bad" style="margin: 0">{{ fit_error }}</div>{% endif %}
+  {% if replanned is not none and replanned is defined %}<div class="callout ok" style="margin: 0">Saved. {{ replanned }} shot{{ "s" if replanned != 1 }} without images {{ "were" if replanned != 1 else "was" }} planned again.</div>{% endif %}
+  {% if state.queued %}
+  <div class="callout busy" style="margin: 0"><span class="spinner" style="width: 14px; height: 14px; border-width: 2px"></span><span>{% if check_waits(p) %}The check is waiting for its turn, right after the job that runs now (<a href="/queue">queue</a>): {% else %}The AI is answering: {% endif %}{{ fit.answered }} of {{ fit.asked }} values{% set so_far = fit.listed | selectattr("level", "in", ["no", "unsure"]) | list %}{% if so_far %}. So far: {% for f in so_far %}{{ words(f.value) }}{{ " (not sure)" if f.level == "unsure" }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.</span></div>
+  {% else %}
+  <p class="sub" style="margin: 0">Some framings, poses or places make no sense for some LoRAs. The AI only proposes: nothing changes before you apply it. Shots that already have images stay.</p>
+  <form method="post" action="/p/{{ p.name }}/fit/check" class="fit-ask">
+    <label class="field"><span class="label">{{ fit.people }} … <span class="hint">what the LoRA teaches, in plain words</span></span><input name="teaches" id="fit-teaches" hx-preserve="true" value="{{ fit.teaches }}" autocomplete="off" required></label>
+    <button{% if not fit.asked or fit.outdated %} class="primary"{% endif %}>{{ "Check again" if fit.asked else "Check with AI" }}</button>
+    {% if fit.unusable and not fit.outdated %}<button class="ghost" formnovalidate formaction="/p/{{ p.name }}/fit/again">Ask the {{ fit.unusable }} open one{{ "s" if fit.unusable != 1 }} again</button>{% endif %}
+  </form>
+  {% if state.error %}<div class="callout bad" style="margin: 0">The check stopped after {{ fit.answered }} of {{ fit.asked }} values: {{ state.error }}</div>{% endif %}
+  {% if fit.outdated %}<div class="callout warn" style="margin: 0">The bible changed since the last check: its answers may no longer fit.</div>{% endif %}
+  {% for note in fit.notes %}<div class="callout warn" style="margin: 0">{{ note }}</div>{% endfor %}
+  <form method="post" action="/p/{{ p.name }}/fit/apply" class="stack-sm" id="fit-form" hx-preserve="true">
+    {% if fit.listed %}<div class="fit-rows">{% for f in fit.listed %}{{ row(f) }}{% endfor %}</div>
+    {% elif fit.asked and not state.error %}<p class="small muted" style="margin: 0">The AI found nothing that does not suit.</p>{% endif %}
+    <details class="adjust"{% if fit_chosen %} open{% endif %}><summary>{{ "every other value" if fit.listed else "set the values yourself" }}</summary>
+      <div class="adjust-body fit-rows">{% for rows in fit.rest.values() %}{% for f in rows %}{{ row(f) }}{% endfor %}{% endfor %}</div></details>
+    <div class="inline"><button{% if fit.fresh %} class="primary"{% endif %}>Apply and replan</button>
+      <span class="faint small">rarely: a quarter as often. Also used by {{ "every top-up" if p.plans_by_topup else "re-rolls, added shots and top-ups" }}.{% if not p.plans_by_topup %} A value set back to normal returns with the next re-roll.{% endif %}</span></div>
+  </form>
+  {% endif %}
+</section>

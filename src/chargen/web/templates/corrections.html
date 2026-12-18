@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% macro hidden(x) %}<input type="hidden" name="op" value="{{ x.op }}"><input type="hidden" name="tag" value="{{ x.tag }}"><input type="hidden" name="to" value="{{ x.to }}">{% endmacro %}
+{% macro picture(a, x, c, ticked) %}
+<figure class="ds-item">
+  {% set sz = img_size(p.name, x.path) %}
+  <div class="thumb"><img class="zoomable" style="height:auto" src="/files/{{ p.name }}/{{ x.path }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="{{ a.shot }}" data-caption="{{ a.shot }}"></div>
+  <figcaption><label class="check small"><input type="checkbox" name="item" value="{{ a.shot }}:{{ a.candidate }}"{% if ticked %} checked{% endif %}> <span class="id">{{ a.shot }}</span></label>
+    <span class="faint small">{% if not a.done %}not asked{% elif a.seen is none %}no usable answer{% elif a.seen %}the AI sees it{% else %}the AI does not see it{% endif %}</span></figcaption>
+</figure>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Corrections</h1>
+    <p class="sub">The tagger missed something, or got it wrong? Name the tag and what to look for. The AI checks each image and answers only yes or no: you decide what is changed.</p>
+  </div>
+</div>
+{% if error %}<div class="callout bad" id="refused">{{ error }}</div>{% endif %}
+{% if saved %}<div class="callout ok"><span>{{ saved }}.{% if learn %} <a href="/knowledge/new?{{ learn | urlencode }}">Save “{{ learn.tags }}” as knowledge</a>, so the AI recognises it in other projects too.{% endif %}{% if sentences %} The tag captions follow; the sentence captions are not changed: <a href="/p/{{ p.name }}/captions">re-caption</a> those that name it.{% endif %}</span></div>{% endif %}
+<div class="layout">
+<div class="stack">
+<form method="post" action="/p/{{ p.name }}/corrections" class="card stack-sm" id="correct">
+  <h2 class="card-title">What is wrong?</h2>
+  {% if shot %}<input type="hidden" name="shot" value="{{ shot.id }}">{% endif %}
+  <div class="seg" role="radiogroup" aria-label="kind of mistake" style="justify-self: start">{% for op, label in ops.items() %}<label><input type="radio" name="op" value="{{ op }}"{% if form.op == op %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+  <div class="fields-2">
+    <label class="field"><span class="label">Tag <span class="hint">the one that is missing or wrong</span></span><input name="tag" value="{{ form.tag }}" list="known-tags" class="mono" required autocomplete="off" placeholder="thigh strap"></label>
+    <label class="field alt" data-alt-for="op" data-alt-when="rename"><span class="label">Right name <span class="hint">only for a wrong name</span></span><input name="to" value="{{ form.to }}" list="known-tags" class="mono" autocomplete="off" placeholder="choker"></label>
+  </div>
+  <label class="field"><span class="label">What to look for <span class="hint">in your words; empty: the tag itself</span></span><input name="look" value="{{ form.look }}" autocomplete="off" placeholder="a strap around the thigh"></label>
+  <datalist id="known-tags">{% for t in tags %}<option value="{{ t }}">{% endfor %}</datalist>
+  {% if shot %}
+  <div class="seg" role="radiogroup" aria-label="which images" style="justify-self: start"><label><input type="radio" name="scope" value="image"{% if form.scope == "image" %} checked{% endif %}>only {{ shot.id }}</label><label><input type="radio" name="scope" value="all"{% if form.scope != "image" %} checked{% endif %}>all approved images</label></div>
+  {% else %}<input type="hidden" name="scope" value="all">{% endif %}
+  <div class="inline">
+    <button class="primary" name="action" value="ask">Ask the AI</button>
+    {% if shot %}<button name="action" value="apply" class="alt" data-alt-for="scope" data-alt-when="image" title="you have seen it yourself: change this image's tags now">Change {{ shot.id }} without asking</button>{% endif %}
+    {% if not shot %}<span class="faint small">Asks about every approved image it could concern, about 2 seconds each.</span>{% endif %}
+  </div>
+</form>
+
+<div class="stack">{# only a running correction refreshes: the ticks of the others stay as the user set them #}
+{% for r in rows %}{% set c = r.c %}
+<section class="card stack-sm correction" id="{{ c.id }}"{% if c.queued %} hx-get="/p/{{ p.name }}/corrections" hx-select="#{{ c.id }}" hx-swap="outerHTML" hx-trigger="every 2s"{% endif %}>
+  <div class="row-head"><h2 class="mono">{{ c.change.label() }}</h2>{% if c.look %}<span class="hint">{{ c.look }}</span>{% endif %}<span class="spacer"></span>
+    {% if not c.queued %}<form method="post" action="/p/{{ p.name }}/corrections/{{ c.id }}/dismiss" class="inline"><button class="ghost sm">dismiss</button></form>{% endif %}</div>
+  {% if c.error %}<div class="callout bad" style="margin: 0"><span>Stopped after {{ r.done }} of {{ c.items | length }} images: {{ c.error }}</span></div>{% endif %}
+  {% if c.queued %}
+  <div class="callout busy" style="margin: 0"><span class="spinner" style="width: 14px; height: 14px; border-width: 2px"></span>The AI is looking: {{ r.done }} of {{ c.items | length }} images.</div>
+  {% else %}
+  <form method="post" action="/p/{{ p.name }}/corrections/{{ c.id }}/apply" class="stack-sm">
+    {% if r.yes %}<p class="small muted" style="margin: 0">Proposed for {{ r.yes | length }} image{{ "s" if r.yes | length != 1 }}:</p>
+    <div class="ds-grid">{% for a, x in r.yes %}{{ picture(a, x, c, true) }}{% endfor %}</div>
+    {% else %}<p class="small muted" style="margin: 0">The AI proposes no change.</p>{% endif %}
+    {% if r.no %}<details class="adjust"{% if not r.yes %} open{% endif %}><summary>{{ r.no | length }} image{{ "s" if r.no | length != 1 }} without a proposal</summary>
+      <div class="adjust-body"><div class="ds-grid">{% for a, x in r.no %}{{ picture(a, x, c, false) }}{% endfor %}</div></div></details>{% endif %}
+    {% if r.changed %}<p class="faint small" style="margin: 0">{{ r.changed }} image{{ "s have" if r.changed != 1 else " has" }} changed since: left out.</p>{% endif %}
+    <label class="check small"><input type="checkbox" name="core" value="1"{% if c.change.op == "rename" and c.change.tag in core %} checked{% endif %}> also change the bible's tags (what the trigger stands for){% if c.change.tag in core and c.change.op != "add" %}: “{{ c.change.tag }}” is one of them{% endif %}</label>
+    <div class="inline">
+      <button class="primary" name="action" value="images">Apply to the ticked images</button>
+      {% if c.change.op != "add" %}<button name="action" value="rule" title="every image of this project, and every later tagger reading">Make it a rule for every image</button>{% endif %}
+      {% if c.error or r.no | map(attribute=0) | selectattr("seen", "none") | list %}<button class="ghost" formaction="/p/{{ p.name }}/corrections/{{ c.id }}/ask">ask again</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+</div>
+
+<aside class="stack">
+{% if cand %}
+<section class="card stack-sm" id="image-tags">
+  {% set sz = img_size(p.name, cand.path) %}
+  <img class="zoomable" style="width: 100%; height: auto; border-radius: 10px" src="/files/{{ p.name }}/{{ cand.path }}"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="{{ shot.id }}" data-caption="{{ shot.id }}">
+  <h2 class="card-title" style="margin: 0">{{ shot.id }} <span class="faint">as tagged now</span></h2>
+  {% if read %}<div class="chips">{% for t in read %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% else %}<p class="faint small">The tagger has not read this image yet.</p>{% endif %}
+  {% for n, c in fixed %}{% for x in c.fixes %}
+  <form method="post" action="/p/{{ p.name }}/corrections/undo" class="inline"><input type="hidden" name="shot" value="{{ shot.id }}"><input type="hidden" name="cand" value="{{ c.id }}">{{ hidden(x) }}<span class="small mono">{{ x.label() }}</span>{% if c.id != cand.id %}<span class="faint small">on image {{ n }}</span>{% endif %}<button class="ghost sm">undo</button></form>
+  {% endfor %}{% endfor %}
+</section>
+{% endif %}
+<section class="card stack-sm" id="rules">
+  <h2 class="card-title" style="margin: 0">Project rules</h2>
+  <p class="faint small" style="margin: 0">Applied to every image the tagger reads. Deleting one brings the tagger's tags back.</p>
+  {% for x in p.rules %}
+  <form method="post" action="/p/{{ p.name }}/rules/delete" class="inline">{{ hidden(x) }}<span class="small mono">{{ "ignore " ~ x.tag if x.op == "remove" else x.label() }}</span><button class="ghost sm danger">delete</button>{% if x.op == "rename" and x.to in core and x.tag not in core %}<label class="check small"><input type="checkbox" name="core" value="1" checked> and call it “{{ x.tag }}” in the bible again</label>{% endif %}</form>
+  {% else %}<p class="faint small" style="margin: 0">None yet.</p>{% endfor %}
+  <form method="post" action="/p/{{ p.name }}/rules" class="stack-sm">
+    <select name="op" aria-label="kind of rule"><option value="rename">rename a tag</option><option value="remove">ignore a tag</option></select>
+    <input name="tag" list="known-tags" class="mono" required placeholder="collar" aria-label="tag" autocomplete="off">
+    <input name="to" list="known-tags" class="mono" placeholder="choker (rename only)" aria-label="new name" autocomplete="off">
+    <label class="check small"><input type="checkbox" name="core" value="1"> also change the bible's tags</label>
+    <button>add rule</button>
+  </form>
+</section>
+</aside>
+</div>
+{% endblock %}

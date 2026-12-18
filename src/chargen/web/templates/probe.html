@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% macro short(ckpt) %}{{ ckpt.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0] }}{% endmacro %}
+{% block content %}
+{% set lora = p.source_lora %}
+<div class="page-head">
+  <div>
+    <h1>Probe</h1>
+    <p class="sub">The same prompt and seed on each checkpoint, without the old LoRA and at each strength. Pick the strength and the checkpoints that draw the {{ subject_word(p) }} well: the dataset's shots rotate over them, so no single look dominates.</p>
+  </div>
+</div>
+{% if refused %}<div class="callout bad" id="refused">{{ refused }}</div>{% endif %}
+{% if offline and not refused %}<div class="callout bad">ComfyUI does not answer: {{ offline }}</div>{% endif %}
+{% if problem %}<div class="callout bad">{{ problem }}. Nothing can be rendered until it is back{% if lora.file not in problem %}, or until you choose other checkpoints{% endif %}.</div>{% endif %}
+{% if not ready %}<div class="callout warn"><span>Finish the <a href="/p/{{ p.name }}/bible">bible</a> first.</span></div>{% endif %}
+<form method="post" action="/p/{{ p.name }}/probe" class="card stack-sm" id="probe-form">
+  <div class="row-head"><h2>Settings</h2><span class="hint">{{ lora.file }}</span></div>
+  <div class="field"><span class="label">Checkpoints</span>
+    <div class="chips probe-checks">{% for c in checkpoints %}<label class="check"><input type="checkbox" name="checkpoint" value="{{ c }}"{% if c in chosen %} checked{% endif %}> {{ short(c) }}</label>{% endfor %}</div></div>
+  <div class="fields-2">
+    <label class="field"><span class="label">Strengths <span class="hint">besides the image without the LoRA</span></span><input name="strengths" value="{{ asked | join(', ') }}" class="mono" autocomplete="off"></label>
+    <label class="field"><span class="label">Seed</span><input type="number" name="seed" min="0" value="{{ seed }}" class="mono"></label>
+  </div>
+  {% if changed and edited %}<div class="callout warn" style="margin: 0"><span>The bible changed since you wrote this prompt. From the bible it would now be: <span class="mono">{{ changed }}</span></span></div>
+  {% elif changed %}<div class="callout warn" style="margin: 0">The bible changed since these images: the prompt below is the new one. Render again to see it.</div>{% endif %}
+  <label class="field"><span class="label">Prompt <span class="hint">must contain the old trigger</span></span><textarea name="prompt" rows="3" class="mono">{{ prompt }}</textarea></label>
+  <div class="inline"><button class="{{ '' if rows else 'primary' }}"{% if not ready or not checkpoints or (problem and lora.file in problem) %} disabled{% endif %}>{{ "Render again" if rows else "Render the probe" }}</button>
+    <span class="faint small">Images that already show these settings are kept; failed ones are rendered again.</span></div>
+</form>
+<div id="live" {% if busy %}hx-get="/p/{{ p.name }}/probe" hx-select="#live" hx-swap="outerHTML" hx-trigger="every 3s"{% endif %}>
+{% if rows %}
+<section class="card lora-grid-wrap probe-grid">
+  <div class="lora-grid" style="--cols: {{ strengths | length }}">
+    {% for s in strengths %}<div class="col-head">{{ s if s else "without" }}</div>{% endfor %}
+    {% for ckpt in rows %}
+      <div class="row-text"><b>{{ short(ckpt) }}</b></div>
+      {% for s in strengths %}{% set c = cells.get((ckpt, s)) %}
+      <figure class="cand">
+        {% if not c %}<div class="skeleton idle">not rendered</div>
+        {% elif c.status == "done" %}{% set sz = img_size(p.name, c.path) %}
+        <div class="thumb"><img class="zoomable" style="height:auto" src="/files/{{ p.name }}/{{ c.path }}" loading="lazy"{% if sz %} width="{{ sz[0] }}" height="{{ sz[1] }}"{% endif %} alt="{{ short(ckpt) }}, {{ s if s else 'without the LoRA' }}" data-caption="{{ short(ckpt) }} &middot; {{ 'strength ' ~ s if s else 'without the LoRA' }}"></div>
+        {% if s and core %}{% set read = core | select("in", c.tags) | list %}<p class="small {{ 'faint' if read else 'warn' }}">{% if read %}reads: {{ read | join(", ") }}{% else %}reads none of the {% if p.kind == "concept" %}concept{% else %}character{% endif %} tags{% endif %}</p>{% endif %}
+        {% elif c.status == "failed" %}<div class="failed">failed: {{ c.error }}</div>
+        {% else %}<div class="skeleton">rendering&hellip;</div>{% endif %}
+      </figure>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% if nothing_new and not busy %}<div class="callout warn" id="nothing-new"><span>The tagger reads nothing with the LoRA that is not there without it. If the images look the same too, check the old trigger on the <a href="/p/{{ p.name }}/bible">bible</a>, and whether this LoRA was made for SDXL.</span></div>{% endif %}
+{% if shown and ready and not busy %}
+<form method="post" action="/p/{{ p.name }}/probe/done" class="card stack-sm" id="probe-done">
+  <div class="row-head"><h2>Your choice</h2>{% if lora.checkpoints %}<span class="hint">a change applies to images rendered from now on</span>{% endif %}</div>
+  <div class="field"><span class="label" id="lbl-strength">Strength</span>
+    <div class="seg" role="radiogroup" aria-labelledby="lbl-strength" style="justify-self: start">{% for s in shown %}<label><input type="radio" name="strength" value="{{ s }}"{% if s == strength %} checked{% endif %}>{{ s }}</label>{% endfor %}</div>
+    {% for s, has in shown.items() if has | length < done_checkpoints | length %}<span class="small warn">No image at {{ s }} from {% for c in done_checkpoints if c not in has %}{{ short(c) }}{{ ", " if not loop.last }}{% endfor %}.</span>{% endfor %}</div>
+  <div class="field"><span class="label">Checkpoints <span class="hint">leave out those that draw it badly</span></span>
+    <div class="chips probe-checks">{% for c in done_checkpoints %}<label class="check"><input type="checkbox" name="checkpoint" value="{{ c }}"{% if c in ticked %} checked{% endif %}> {{ short(c) }}</label>{% endfor %}</div></div>
+  {% if added %}
+  <div class="field"><span class="label">Tags the LoRA adds <span class="hint">read with it and not without it; tick those that belong to the {{ subject_word(p) }}: the new trigger stands for them</span></span>
+    <div class="chips probe-checks">{% for t in added %}<label class="check"><input type="checkbox" name="tag" value="{{ t }}"> {{ t }}</label>{% endfor %}</div></div>
+  {% endif %}
+  {% if shared %}
+  <div class="field"><span class="label">Read with the LoRA, and also without it <span class="hint">the old trigger's own words can make a checkpoint draw the {{ subject_word(p) }} by itself: tick what belongs to it here too</span></span>
+    <div class="chips probe-checks">{% for t in shared %}<label class="check"><input type="checkbox" name="tag" value="{{ t }}"> {{ t }}</label>{% endfor %}</div></div>
+  {% endif %}
+  {% if not core %}<div class="callout warn" style="margin: 0">No {% if p.kind == "concept" %}concept{% else %}character{% endif %} tags yet. Without one the tagger cannot say when an image misses the {{ subject_word(p) }}{% if added or shared %}: tick the tags above that name it{% endif %}.</div>{% endif %}
+  <div class="inline"><button class="primary">{{ "Save the choice" if lora.checkpoints else "Use these and open the dataset" }} &rarr;</button>
+    {% if draft %}<a class="button ghost" href="/knowledge/new?{{ draft | urlencode }}" title="the AI reads it when it checks the {{ subject_word(p) }}'s images">Explain the {{ subject_word(p) }} to the AI</a>{% endif %}</div>
+</form>
+{% endif %}
+</div>
+{% endblock %}
